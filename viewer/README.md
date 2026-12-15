@@ -20,7 +20,7 @@ The viewer is built with [javascript-build](https://github.com/craigahobbs/javas
 make run [FILE=<plan.json>]   # stage the application, then view a road plan in the browser
 make commit                   # the pre-commit gate: test, lint, doc, and cover
 make test [TEST=name]         # the unit tests (node --test)
-make lint                     # simple-lint
+make lint                     # simple-esm-lint
 make cover                    # the unit tests, with 100% coverage required
 make app                      # stage the application (build/app/)
 ```

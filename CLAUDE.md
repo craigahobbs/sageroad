@@ -42,7 +42,7 @@ views. `index.html` renders this project's README on its web site.
 ```sh
 make commit                       # the pre-commit gate: the subprojects' tests and lint (at 100% coverage)
 make test [TEST=name]             # the subprojects' unit tests (TEST runs the viewer's and planning tools' of a name)
-make lint                         # simple-lint (the viewer and the planning tools) and pylint (the application)
+make lint                         # simple-esm-lint (the viewer and the planning tools) and pylint (the application)
 make run                          # run the application, in the browser - open, make, run, view, and save plans
 make site                         # stage the web site (build/gh-pages/): README, example, and viewer/
 make changelog                    # update the changelog (CHANGELOG.md) with the commits since its last
@@ -51,6 +51,19 @@ make publish                      # publish the application's package to PyPI (a
 
 Run `make` in `viewer/` or `plan/` for a subproject's own targets (e.g.
 `make -C viewer test TEST=name`, `make -C plan lint`).
+
+## Responsible Maintenance
+
+This project follows [Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/): 100% unit
+test coverage, minimal total dependencies, pedantic static analysis, and no unused code. The javascript-build and
+python-build skills say how each is carried out here - read them before running tests, lint, or coverage, changing a
+makefile, adding or upgrading a dependency, optimizing or simplifying code, or preparing a release:
+[`../javascript-build/SKILL.md`](../javascript-build/SKILL.md) and
+[`../python-build/SKILL.md`](../python-build/SKILL.md) if those files exist, otherwise
+[https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md](https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md) and
+[https://raw.githubusercontent.com/craigahobbs/python-build/main/SKILL.md](https://raw.githubusercontent.com/craigahobbs/python-build/main/SKILL.md).
+After a meaningful code change, run their profile-guided optimization loop and then their simplification loop - this
+project's own procedure ("Performance work", below, and viewer/CLAUDE.md's) takes precedence here.
 
 ## Conventions
 
