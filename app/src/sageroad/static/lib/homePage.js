@@ -230,7 +230,7 @@ export class HomePage {
         });
         if (site !== null) {
             on('sageroad-run', () => this.run());
-            this.prepareRun();
+            void this.prepareRun();
         }
     }
 

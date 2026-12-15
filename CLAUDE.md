@@ -42,7 +42,7 @@ views. `index.html` renders this project's README on its web site.
 ```sh
 make commit                       # the pre-commit gate: the subprojects' tests and lint (at 100% coverage)
 make test [TEST=name]             # the subprojects' unit tests (TEST runs the viewer's and planning tools' of a name)
-make lint                         # ESLint (the viewer and the planning tools) and pylint (the application)
+make lint                         # simple-lint (the viewer and the planning tools) and pylint (the application)
 make run                          # run the application, in the browser - open, make, run, view, and save plans
 make site                         # stage the web site (build/gh-pages/): README, example, and viewer/
 make changelog                    # update the changelog (CHANGELOG.md) with the commits since its last

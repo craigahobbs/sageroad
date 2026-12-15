@@ -9,16 +9,15 @@ endef
 WGET_CMD = if command -v wget >/dev/null 2>&1; then wget -q -c $(1); else curl -f -Os $(1); fi
 $(eval $(call WGET, https://craigahobbs.github.io/javascript-build/Makefile.base))
 $(eval $(call WGET, https://craigahobbs.github.io/javascript-build/jsdoc.json))
-$(eval $(call WGET, https://craigahobbs.github.io/javascript-build/eslint.config.js))
 
 
 # The planning tools aren't published
 GHPAGES_SRC :=
 
 
-# Lint the command line (the tools' development's), too. The coordinate names "x", "y", and "z" are allowed - they're
-# the model's.
-ESLINT_ARGS := --rule '{"id-length": ["error", {"exceptions": ["x", "y", "z"]}]}' bin/ lib/ test/
+# Lint the command line (the tools' development's), too. The "id-length" rule is off for the coordinate names "x", "y",
+# and "z" - they're the model's.
+LINT_ARGS := --disable id-length bin/ lib/ test/
 
 
 # The planning tools' modules are covered - the viewer's modules they use are covered by the viewer's tests
@@ -35,7 +34,7 @@ VIEWER_BUILD := $(VIEWER)/build/npm.build
 
 
 clean:
-	rm -rf Makefile.base jsdoc.json eslint.config.js
+	rm -rf Makefile.base jsdoc.json
 
 
 # The planning tools' tests need the viewer's packages

@@ -175,7 +175,7 @@ export class SageRoadApp {
             this.fileHandle = handles?.[ixJson] ?? null;
             await this.openLocal(files[ixJson].name);
         } else if (files.length > 0) {
-            this.route();
+            void this.route();
         }
     }
 

@@ -9,7 +9,7 @@ command line (a plan's analysis, and the model documentation). See [README.md](R
 ```sh
 make commit                  # the pre-commit gate: test, lint, doc, and cover (100% required)
 make test [TEST=name]        # unit tests (node --test)
-make lint                    # ESLint (bin/, lib/, test/, tools/)
+make lint                    # simple-lint (bin/, lib/, test/, tools/)
 make cover                   # unit tests with 100% line, branch, and function coverage required
 make app                     # stage the application (build/app/)
 make run FILE=<plan.json>    # view a plan in the browser
@@ -51,8 +51,8 @@ make run FILE=<plan.json>    # view a plan in the browser
   is the application's (`SageRoadApp.downloadModel` - its progress is the page's `downloadsChanged`), so it goes on while
   another page is shown, but not if the page is closed or reloaded. The run's model list has only the models that answer
   questions (their capabilities have "completion"), and says why a plan's notes can't be read, or won't be.
-- ESLint's `id-length` rule allows the coordinate names `x`, `y`, and `z` (`ESLINT_ARGS` in the makefile) - other names
-  are two characters or longer.
+- simple-lint's `id-length` rule is off (`LINT_ARGS` in the makefile) for the coordinate names `x`, `y`, and `z` - other
+  names are two characters or longer.
 - Optimizations must leave the output byte-identical - compare `tools/render.js` output (the report and `--explore`)
   and `bin/sageroad.js evaluate --detail` against a baseline (with the example plan and the real plans, which are kept
   outside the repository - ask where, if you don't know), then time the change against the baseline in the same

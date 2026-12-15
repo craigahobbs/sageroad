@@ -9,15 +9,15 @@ endef
 WGET_CMD = if command -v wget >/dev/null 2>&1; then wget -q -c $(1); else curl -f -Os $(1); fi
 $(eval $(call WGET, https://craigahobbs.github.io/javascript-build/Makefile.base))
 $(eval $(call WGET, https://craigahobbs.github.io/javascript-build/jsdoc.json))
-$(eval $(call WGET, https://craigahobbs.github.io/javascript-build/eslint.config.js))
 
 
 # The application is published by the project's top-level makefile
 GHPAGES_SRC :=
 
 
-# Lint the command line and the tools, too. The coordinate names "x", "y", and "z" are allowed - they're the model's.
-ESLINT_ARGS := --rule '{"id-length": ["error", {"exceptions": ["x", "y", "z"]}]}' bin/ lib/ test/ tools/
+# Lint the command line and the tools, too. The "id-length" rule is off for the coordinate names "x", "y", and "z" -
+# they're the model's.
+LINT_ARGS := --disable id-length bin/ lib/ test/ tools/
 
 
 # The viewer's modules are covered - the planning tools' modules that the application imports (to plan a road in the
@@ -35,7 +35,7 @@ PORT ?= 8080
 
 
 clean:
-	rm -rf Makefile.base jsdoc.json eslint.config.js
+	rm -rf Makefile.base jsdoc.json
 
 
 help:

@@ -416,7 +416,7 @@ SageRoad's development runs from a clone of its repository, on macOS, Linux, and
 make run          # run the application from the repository, in the browser
 make commit       # the pre-commit gate: the viewer's, the planning tools', and the application's tests and lint
 make test         # run the unit tests (TEST=name runs the viewer's and the planning tools' tests of a name)
-make lint         # run ESLint on the viewer and the planning tools, and pylint on the application
+make lint         # run simple-lint on the viewer and the planning tools, and pylint on the application
 make site         # stage the project's web site (build/gh-pages/)
 make changelog    # update the changelog (CHANGELOG.md) with the commits since its last
 make publish      # publish the application's package to PyPI
