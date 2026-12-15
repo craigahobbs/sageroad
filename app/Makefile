@@ -18,6 +18,10 @@ $(eval $(call WGET, https://craigahobbs.github.io/python-build/pylintrc))
 include Makefile.base
 
 
+# The maintainer's own packages are exempt from the minimum release age
+RELEASE_AGE_EXCLUDE := chisel schema-markdown
+
+
 # Disable pylint docstring warnings
 PYLINT_ARGS := $(PYLINT_ARGS) --disable=missing-class-docstring --disable=missing-function-docstring --disable=missing-module-docstring
 
