@@ -57,10 +57,11 @@ test('buildReport, a meters plan without descriptions, warnings, structures, or 
     // The plan view's scale (pixels per meter), height, and width, for the plan view's click handler
     assert.deepEqual(plan, {'scale': 23.9, 'height': 976, 'width': 976});
 
-    // The page - the 3D links are the overview's view arguments
+    // The page - its link to the home page, and the 3D links are the overview's view arguments
     const exploreURL = '#var.vAzimuth=0&amp;var.vExplore=true&amp;var.vFile=&#039;simple.json&#039;&amp;var.vTilt=55&amp;var.vX=20&amp;' +
         'var.vY=20&amp;var.vZ=102&amp;var.vZoom=1.32';
     assert.deepEqual(outline(html), [
+        '<p class="sageroad-home"><a href="#var=">&larr; SageRoad</a></p>',
         '<h1 id="simple-plan">Simple Plan</h1>',
         '<h2 id="plan-options">Plan Options</h2>',
         '<table>',
@@ -135,6 +136,7 @@ test('buildReport, a feet plan with descriptions, warnings, structures, and a ma
     const exploreURL = `#var.vAzimuth=358.7&amp;var.vExplore=true&amp;${fileArg}&amp;var.vTilt=55&amp;var.vX=40&amp;var.vY=40.4&amp;` +
         'var.vZ=131.9&amp;var.vZoom=1.093';
     assert.deepEqual(outline(html).filter((line) => !line.startsWith('<ul>')), [
+        '<p class="sageroad-home"><a href="#var=">&larr; SageRoad</a></p>',
         '<h1 id="complex-plan">Complex Plan</h1>',
         '<p>A complex plan.</p>',
         '<h2 id="plan-options">Plan Options</h2>',
@@ -221,7 +223,7 @@ test('buildReport, the selected option', () => {
 
     // The selected option has no description or structures - its 3D explorer link is below its title
     const lines = outline(html);
-    assert.deepEqual(lines.slice(4, 8), [
+    assert.deepEqual(lines.slice(5, 9), [
         '<h2 id="alt">Alt</h2>',
         '<p><a href="#var.vAzimuth=0&amp;var.vExplore=true&amp;var.vFile=&#039;complex.json&#039;&amp;var.vOption=1&amp;var.vTilt=90&amp;' +
             'var.vX=40&amp;var.vY=40&amp;var.vZ=122.9&amp;var.vZoom=1.143">Explore the plan in 3D</a> (full window, with mouse ' +
@@ -335,7 +337,7 @@ test('buildReport, a missing map image', () => {
     assert.ok(!report(data, {'vFile': 'local:simple.json'}).html.includes('Source Map'));
     data.imageMissing = 'maps/topo & "roads".png';
     const lines = report(data, {'vFile': 'local:simple.json'}).html.split('\n');
-    assert.deepEqual(lines.slice(1, 4), ['<p>The site.</p>', '<hr>', '<p>The notes.</p>']);
+    assert.deepEqual(lines.slice(2, 5), ['<p>The site.</p>', '<hr>', '<p>The notes.</p>']);
     assert.deepEqual(lines.slice(-4, -1), [
         '<h3 id="source-map">Source Map</h3>',
         '<p>Open the map image ("maps/topo &amp; &quot;roads&quot;.png") with the road plan to show it here.</p>',
@@ -499,7 +501,7 @@ test('buildReport, HTML in the plan title and option names is escaped', () => {
     const {title, html} = report(planValue, {'vFile': 'a.json'}, 400);
     assert.equal(title, 'Cut & Fill');
     const lines = outline(html);
-    assert.deepEqual([...lines.slice(0, 2), lines[4], lines[6]], [
+    assert.deepEqual([...lines.slice(1, 3), lines[5], lines[7]], [
         '<h1 id="cut-fill">Cut &amp; Fill</h1>',
         '<p>Use &lt;b&gt;care&lt;/b&gt;.</p>',
         '<h2 id="a-b-c">A &lt;B&gt; &amp; &quot;C&quot;</h2>',

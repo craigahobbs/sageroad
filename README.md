@@ -214,7 +214,8 @@ end - it isn't modeled.
 ## The report
 
 The report - meant to be read and printed - computes each option's earthwork, structures,
-and cost score, then shows:
+and cost score, then shows (its **← SageRoad** link, at its top, goes back to the home page - the
+plan stays loaded):
 
 - **Plan options** - a comparison of every option's length, maximum grade, cut, fill, net import or
   export, retaining walls, design warnings, and cost score (select an option to view it)
