@@ -57,7 +57,7 @@ function offlineWorker(scope, version, files) {
     });
 }
 
-offlineWorker(self, "da5293df61573f1b", [
+offlineWorker(self, "d65118ec244399df", [
     "app.css",
     "index.html",
     "lib/app.js",
