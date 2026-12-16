@@ -29,7 +29,7 @@
     h1, h2, h3, h4, h5, h6 {
         break-after: avoid;
     }
-    .sageroad-open, .sageroad-update {
+    .sageroad-home, .sageroad-open, .sageroad-update {
         display: none;
     }
 }
@@ -237,6 +237,13 @@ button.sageroad-button:disabled {
 .sageroad-notice {
     font-weight: bold;
     color: light-dark(rgb(140, 80, 0), rgb(240, 180, 90));
+}
+
+
+/* The report's link to the home page */
+.sageroad-home {
+    margin: 0 0 -0.5em;
+    font-size: 0.9em;
 }
 
 
