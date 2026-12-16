@@ -146,8 +146,8 @@ project's own procedure ("Performance work", below) takes precedence here.
   digest of its files. The page registers it (its element's `data-offline` attribute is its URL -
   `SageRoadApp.startOffline`), and a new version that's waiting is the page's update notice. `offline.js` and
   `webSite.js` aren't the page's modules - `make app` doesn't stage them. SageRoad's old address, `viewer/`, is a
-  redirect page (`static/viewer/index.html`) - the archived Python package's notice and PyPI page link to it, so keep
-  it.
+  redirect page (`static/viewer/index.html`) - the archived Python package's 1.1.0 release (its PyPI page, its page's
+  notice, and its command line) links to it, so keep it.
 - simple-esm-lint's `id-length` rule is off (`LINT_ARGS` in the makefile) for the coordinate names `x`, `y`, and `z` -
   other names are two characters or longer.
 

@@ -3,14 +3,7 @@
     <head>
         <meta charset="utf-8">
         <title>SageRoad</title>
-        <noscript><meta http-equiv="refresh" content="0; url=../"></noscript>
-        <script>
-            // SageRoad was at "viewer/" - it's at the site's root, now. A plan's URL argument ("url") that's relative
-            // to this page is made relative to the root's.
-            window.location.replace(
-                `../${window.location.search}${window.location.hash.replace(/([#&]url=)(?![a-z][a-z0-9+.-]*:|\/)/i, '$1viewer/')}`
-            );
-        </script>
+        <meta http-equiv="refresh" content="0; url=../">
     </head>
     <body>
         <p>SageRoad has moved - <a href="../">open it</a>.</p>

@@ -1,7 +1,6 @@
 import {readFileSync, readdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {fileURLToPath} from 'node:url';
-import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 
 
@@ -31,21 +30,3 @@ test('index.html', () => {
     assert.ok(html.includes('<link rel="manifest" href="manifest.webmanifest">'));
 });
 
-
-test('viewer/index.html', () => {
-    // SageRoad's old address, "viewer/", is redirected to the site's root - a plan URL argument that's relative to the
-    // old address is made relative to the root's, and the other arguments are as they were
-    const html = readFileSync(`${projectDir}static/viewer/index.html`, 'utf-8');
-    const [, script] = html.match(/<script>([^<]*)<\/script>/);
-    const redirect = (search, hash) => {
-        const replaced = [];
-        runInNewContext(script, {'window': {'location': {search, hash, 'replace': (url) => replaced.push(url)}}});
-        return replaced;
-    };
-    assert.deepEqual(redirect('', ''), ['../']);
-    assert.deepEqual(redirect('?debug', '#url=../example/example.json'), ['../?debug#url=viewer/../example/example.json']);
-    assert.deepEqual(redirect('', '#var.vOption=1&url=plan.json'), ['../#var.vOption=1&url=viewer/plan.json']);
-    assert.deepEqual(redirect('', '#url=https://example.com/plan.json'), ['../#url=https://example.com/plan.json']);
-    assert.deepEqual(redirect('', '#url=/plans/plan.json'), ['../#url=/plans/plan.json']);
-    assert.deepEqual(redirect('', "#var.vFile='local%3Aplan.json'"), ["../#var.vFile='local%3Aplan.json'"]);
-});
