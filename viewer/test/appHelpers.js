@@ -162,17 +162,20 @@ export class FakeIndexedDB {
 // mocked to it), local storage items ("storage"), IndexedDB, fetch (of the "files" - a URL's text or a promise of it, null
 // for a network error, or a function of the fetch's options that returns one of those, undefined, or a response object;
 // any other URL isn't found), intersection observer, canvas 2D context, object URLs, and scrolling. The browser object
-// has the window and what the fakes record.
+// has the window and what the fakes record - and jsdom's errors ("errors" - a navigation's, say, which jsdom doesn't
+// implement).
 export function fakeBrowser(testContext, {hash = '', search = '', files = {}, storage = {}, indexedDB = new FakeIndexedDB()} = {}) {
     const logs = [];
+    const errors = [];
     const virtualConsole = new VirtualConsole();
     virtualConsole.on('log', (message) => logs.push(message));
+    virtualConsole.on('jsdomError', ({message}) => errors.push(message));
     const {window} = new JSDOM(
         '<!DOCTYPE html><html><head><title>SageRoad</title></head><body><div id="sageroad"></div></body></html>',
         {'url': `http://localhost/index.html${search}${hash}`, virtualConsole}
     );
     const browser = {
-        window, indexedDB, logs,
+        window, indexedDB, logs, errors,
         'document': window.document,
         'main': window.document.getElementById('sageroad'),
         'clock': new FakeClock(),

@@ -24,7 +24,8 @@ const contentTypes = {
     '.md': 'text/markdown; charset=utf-8',
     '.pdf': 'application/pdf',
     '.png': 'image/png',
-    '.svg': 'image/svg+xml'
+    '.svg': 'image/svg+xml',
+    '.webmanifest': 'application/manifest+json'
 };
 
 

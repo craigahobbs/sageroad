@@ -48,6 +48,15 @@ make run FILE=<plan.json>    # view a plan in the browser
   load, and nothing uses it. The report and the 3D explorer are `viewPages.js`'s. The home page links to an example plan if the
   page's `sageroad` element has a `data-example` attribute (the plan's URL) - the project's web site adds it (the
   top-level makefile's `site`).
+- The web site's application works offline (`offline.js` - its service worker, which caches the application's files,
+  each version in its own cache) and it's installable (`manifest.webmanifest`). The site's staging (`webSite.js`, run
+  by `tools/webSite.js` - the top-level makefile's `site`) checks the staged site (every link and import is the
+  site's, every module is imported, and its only web addresses are the USGS's and text), and writes the service worker
+  script (`sw.js`, at the site's root - `offline.js` as a classic script, so it has no imports and one export) with the
+  site's version, a digest of its files. The page registers it if its element's `data-offline` attribute is its URL
+  (`SageRoadApp.startOffline` - only the site's page has it, so the viewer alone and the package's page aren't
+  cached), and a new version that's waiting is the page's update notice. `offline.js` and `webSite.js` aren't the
+  page's modules - `make app` doesn't stage them.
 - simple-esm-lint's `id-length` rule is off (`LINT_ARGS` in the makefile) for the coordinate names `x`, `y`, and `z` -
   other names are two characters or longer.
 - Optimizations must leave the output byte-identical - compare `tools/render.js` output (the report and `--explore`)

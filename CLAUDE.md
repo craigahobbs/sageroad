@@ -43,7 +43,7 @@ make commit                       # the pre-commit gate: the subprojects' tests 
 make test [TEST=name]             # the subprojects' unit tests (TEST runs the viewer's and planning tools' of a name)
 make lint                         # simple-esm-lint (the viewer and the planning tools) and pylint (the application)
 make run                          # run the application, in the browser - open, make, run, view, and save plans
-make site                         # stage the web site (build/gh-pages/): README, example, viewer/, and plan/lib/
+make site                         # stage the web site (build/gh-pages/): README, example, viewer/, plan/lib/, and sw.js
 make changelog                    # update the changelog (CHANGELOG.md) with the commits since its last
 make publish                      # publish the application's package to PyPI (after the gate, from a clean tree)
 ```

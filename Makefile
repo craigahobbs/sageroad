@@ -52,6 +52,11 @@ run:
 #
 # A plan is made in a worker (plan/lib/browser/worker.js), and a worker has no import map - so the site's modules
 # import the schema-markdown package and the planning tools' Node module by their paths.
+#
+# The site's application works offline, and it's installable: its page links its manifest, and its page element's
+# "data-offline" attribute is its service worker's URL (sw.js, at the site's root, so its scope is the viewer's and
+# the planning tools'). The service worker caches the application's files - the site's staging (tools/webSite.js)
+# checks the site, and writes the service worker script with the site's version (a digest of its files).
 SITE_LINKS := sed -E 's/\]\(([^):\#]*\.md)\#([^)]*)\)/](\#url=\1\&\2)/g; s/\]\(([^):\#]*\.md)\)/](\#url=\1)/g'
 
 # Rewrite an import of the site's modules - the modules' files, and the sed expression
@@ -68,16 +73,19 @@ site:
 	$(SITE_LINKS) README.md > build/gh-pages/README.md
 	cp example/site.json example/example.json example/screenshot.png build/gh-pages/example/
 	cp -R viewer/build/app build/gh-pages/viewer
-	sed 's|<div id="sageroad">|<div id="sageroad" data-example="../example/example.json">|' viewer/build/app/index.html \
-		> build/gh-pages/viewer/index.html
-	grep -q 'data-example="../example/example.json"' build/gh-pages/viewer/index.html
+	sed -e 's|<div id="sageroad">|<div id="sageroad" data-example="../example/example.json" data-offline="../sw.js">|' \
+		-e 's|<link rel="icon" href="sageroad.svg">|&<link rel="manifest" href="manifest.webmanifest">|' \
+		viewer/build/app/index.html > build/gh-pages/viewer/index.html
+	grep -q 'data-offline="../sw.js"' build/gh-pages/viewer/index.html
+	grep -q '<link rel="manifest" href="manifest.webmanifest">' build/gh-pages/viewer/index.html
+	cp viewer/manifest.webmanifest build/gh-pages/viewer/
 	$(SITE_LINKS) viewer/README.md > build/gh-pages/viewer/README.md
 	mkdir -p build/gh-pages/plan/
 	cp -R plan/lib build/gh-pages/plan/
 	rm build/gh-pages/plan/lib/cli.js
 	$(call SITE_IMPORT,build/gh-pages/viewer/lib/*.js,s|from 'schema-markdown/|from '../schema-markdown/|)
 	$(call SITE_IMPORT,build/gh-pages/plan/lib/browser/*.js,s|from 'node:buffer'|from './buffer.js'|)
-	! grep -rn "from '[^./]" build/gh-pages/viewer/lib build/gh-pages/plan/lib
+	cd viewer && node tools/webSite.js ../build/gh-pages
 
 
 # Update the project's gh-pages branch checkout (../sageroad.gh-pages) with the web site - commit and push it to publish.

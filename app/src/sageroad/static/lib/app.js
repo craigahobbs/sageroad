@@ -128,7 +128,61 @@ export class SageRoadApp {
             }
         });
 
+        void this.startOffline();
         this.route();
+    }
+
+
+    // Make the application work offline - the web site's service worker (offline.js) is its page element's
+    // "data-offline" attribute's URL. A new version of the site, once it's installed, waits until the application's
+    // pages are closed, or until the page's update notice is clicked: the new version is then the pages', and they
+    // reload. Without a service worker - in a browser without them, or if it can't be registered - the application
+    // works online.
+    async startOffline() {
+        const {window} = this;
+        const url = this.main.dataset.offline ?? null;
+        const container = window.navigator.serviceWorker ?? null;
+        if (url === null || container === null) {
+            return;
+        }
+        let registration;
+        try {
+            registration = await container.register(url);
+        } catch {
+            return;
+        }
+
+        // A new version that's waiting is the update notice's - the first version isn't an update
+        const isWaiting = () => {
+            if (registration.waiting !== null && container.controller !== null) {
+                this.showUpdate(registration.waiting);
+            }
+        };
+        registration.addEventListener('updatefound', () => {
+            const {installing} = registration;
+            installing.addEventListener('statechange', () => {
+                if (installing.state === 'installed') {
+                    isWaiting();
+                }
+            });
+        });
+        container.addEventListener('controllerchange', () => window.location.reload());
+        isWaiting();
+    }
+
+
+    // Show the update notice - its button tells the waiting version ("worker") to update
+    showUpdate(worker) {
+        const {document} = this;
+        if (document.getElementById('sageroad-update') !== null) {
+            return;
+        }
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            '<p id="sageroad-update" class="sageroad-update" role="status">A new version of SageRoad is ready. ' +
+                '<button type="button" class="sageroad-button">Update</button></p>'
+        );
+        document.querySelector('#sageroad-update button').addEventListener('click', () => worker.postMessage('update'));
     }
 
 

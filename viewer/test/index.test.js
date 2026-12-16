@@ -9,8 +9,10 @@ test('index.html preloads every application module', () => {
     const html = readFileSync(`${viewerDir}index.html`, 'utf-8');
     const preloads = [...html.matchAll(/<link rel="modulepreload" href="([^"]+)">/g)].map((match) => match[1]);
 
-    // The application's modules - all but the command line - and the schema-markdown modules they import
-    const modules = readdirSync(`${viewerDir}lib`).filter((name) => name.endsWith('.js') && name !== 'cli.js').
+    // The application's modules - all but the command line's, the web site's staging's, and the web site's service
+    // worker's - and the schema-markdown modules they import
+    const notPage = new Set(['cli.js', 'offline.js', 'webSite.js']);
+    const modules = readdirSync(`${viewerDir}lib`).filter((name) => name.endsWith('.js') && !notPage.has(name)).
         map((name) => `lib/${name}`).sort();
     const packageModules = ['parser.js', 'schema.js', 'schemaUtil.js', 'typeModel.js'].map((name) => `schema-markdown/lib/${name}`);
     assert.deepEqual(preloads, [...modules, ...packageModules]);

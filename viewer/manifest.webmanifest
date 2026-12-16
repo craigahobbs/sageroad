@@ -1,0 +1,13 @@
+{
+    "name": "SageRoad",
+    "short_name": "SageRoad",
+    "description": "SageRoad engineers low-volume roads on USGS lidar terrain, and views their road plans in 3D",
+    "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "background_color": "#fafafa",
+    "theme_color": "#66805d",
+    "icons": [
+        {"src": "sageroad.svg", "sizes": "any", "type": "image/svg+xml"}
+    ]
+}

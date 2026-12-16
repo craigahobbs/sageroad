@@ -50,14 +50,15 @@ help:
 
 
 # Stage the application - the page, its stylesheet, its source modules, and the schema-markdown package's (the page's
-# import map resolves "schema-markdown/" there - its "encode" module isn't the application's). The command line
-# module isn't part of the application. The SageRoad application's package stages it, too (app/Makefile's "static").
+# import map resolves "schema-markdown/" there - its "encode" module isn't the application's). The command line's
+# module, and the web site's staging's and service worker's (the top-level makefile's "site"), aren't part of the
+# application. The SageRoad application's package stages it, too (app/Makefile's "static").
 .PHONY: app
 app: build/npm.build
 	rm -rf build/app/
 	mkdir -p build/app/schema-markdown/
 	cp -R index.html app.css sageroad.svg lib build/app/
-	rm build/app/lib/cli.js
+	rm build/app/lib/cli.js build/app/lib/offline.js build/app/lib/webSite.js
 	cp -R node_modules/schema-markdown/lib build/app/schema-markdown/
 	rm build/app/schema-markdown/lib/encode.js
 

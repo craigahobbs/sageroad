@@ -413,7 +413,10 @@ is the repository guide for Claude Code.
 `make site` stages the project's web site in `build/gh-pages/`: this README at its root (rendered by
 `index.html`, a [MarkdownUp](https://github.com/craigahobbs/markdown-up#readme) page), the example
 plan, the viewer in `viewer/`, and the planning tools in `plan/lib/` - the site's application runs a
-plan, as the package's does. `make gh-pages` runs the pre-commit gate, stages the site, and
+plan, as the package's does. The site's application works offline, and it's installable: its service
+worker (`sw.js`) caches the application's files, and a new version of the site is the page's update
+notice. The site's staging checks it - its links and imports are the site's, and it loads nothing
+from the internet but the USGS's services. `make gh-pages` runs the pre-commit gate, stages the site, and
 updates a checkout of the repository's `gh-pages` branch in `../sageroad.gh-pages` - commit and push it
 there to publish (GitHub Pages serves the branch).
 
