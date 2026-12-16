@@ -2,47 +2,17 @@
 <html lang="en">
     <head>
         <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>SageRoad</title>
-        <link rel="icon" href="sageroad.svg"><link rel="manifest" href="manifest.webmanifest">
-        <link rel="stylesheet" href="app.css">
-        <script type="importmap">
-            {"imports": {
-                "schema-markdown/": "./schema-markdown/"
-            }}
+        <noscript><meta http-equiv="refresh" content="0; url=../"></noscript>
+        <script>
+            // SageRoad was at "viewer/" - it's at the site's root, now. A plan's URL argument ("url") that's relative
+            // to this page is made relative to the root's.
+            window.location.replace(
+                `../${window.location.search}${window.location.hash.replace(/([#&]url=)(?![a-z][a-z0-9+.-]*:|\/)/i, '$1viewer/')}`
+            );
         </script>
-        <link rel="modulepreload" href="lib/app.js">
-        <link rel="modulepreload" href="lib/args.js">
-        <link rel="modulepreload" href="lib/canvas.js">
-        <link rel="modulepreload" href="lib/doc.js">
-        <link rel="modulepreload" href="lib/draw.js">
-        <link rel="modulepreload" href="lib/explore.js">
-        <link rel="modulepreload" href="lib/form.js">
-        <link rel="modulepreload" href="lib/format.js">
-        <link rel="modulepreload" href="lib/geo.js">
-        <link rel="modulepreload" href="lib/homePage.js">
-        <link rel="modulepreload" href="lib/mapPage.js">
-        <link rel="modulepreload" href="lib/markdown.js">
-        <link rel="modulepreload" href="lib/model.js">
-        <link rel="modulepreload" href="lib/planData.js">
-        <link rel="modulepreload" href="lib/planView.js">
-        <link rel="modulepreload" href="lib/report.js">
-        <link rel="modulepreload" href="lib/schemaDoc.js">
-        <link rel="modulepreload" href="lib/smoothing.js">
-        <link rel="modulepreload" href="lib/tables.js">
-        <link rel="modulepreload" href="lib/view3d.js">
-        <link rel="modulepreload" href="lib/viewPages.js">
-        <link rel="modulepreload" href="schema-markdown/lib/parser.js">
-        <link rel="modulepreload" href="schema-markdown/lib/schema.js">
-        <link rel="modulepreload" href="schema-markdown/lib/schemaUtil.js">
-        <link rel="modulepreload" href="schema-markdown/lib/typeModel.js">
     </head>
     <body>
-        <div id="sageroad" data-example="../example/example.json" data-offline="../sw.js"></div>
-        <noscript>The SageRoad viewer requires JavaScript.</noscript>
-        <script type="module">
-            import {SageRoadApp} from './lib/app.js';
-            new SageRoadApp(window).start();
-        </script>
+        <p>SageRoad has moved - <a href="../">open it</a>.</p>
     </body>
 </html>
