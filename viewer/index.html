@@ -4,13 +4,12 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>SageRoad</title>
-        <link rel="icon" href="sageroad.svg">
+        <link rel="icon" href="sageroad.svg"><link rel="manifest" href="manifest.webmanifest">
         <link rel="stylesheet" href="app.css">
         <script type="importmap">
             {"imports": {
                 "schema-markdown/": "./schema-markdown/",
                 "node:buffer": "./plan/lib/browser/buffer.js",
-                "node:zlib": "./plan/lib/browser/zlib.js",
                 "./viewer/lib/": "./lib/"
             }}
         </script>
@@ -27,8 +26,6 @@
         <link rel="modulepreload" href="lib/mapPage.js">
         <link rel="modulepreload" href="lib/markdown.js">
         <link rel="modulepreload" href="lib/model.js">
-        <link rel="modulepreload" href="lib/models.js">
-        <link rel="modulepreload" href="lib/modelsPage.js">
         <link rel="modulepreload" href="lib/planData.js">
         <link rel="modulepreload" href="lib/planView.js">
         <link rel="modulepreload" href="lib/report.js">
@@ -43,7 +40,7 @@
         <link rel="modulepreload" href="schema-markdown/lib/typeModel.js">
     </head>
     <body>
-        <div id="sageroad" data-example="../example/example.json"></div>
+        <div id="sageroad" data-example="../example/example.json" data-offline="../sw.js"></div>
         <noscript>The SageRoad viewer requires JavaScript.</noscript>
         <script type="module">
             import {SageRoadApp} from './lib/app.js';

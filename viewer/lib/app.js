@@ -1,10 +1,8 @@
 // app.js - the SageRoad viewer web application - its pages' routing, its local files, and its loaded plan
 
-import {DownloadPage, ModelsPage} from './modelsPage.js';
 import {EditPage, HomePage} from './homePage.js';
 import {ExplorePage, ReportPage, cellCostKey} from './viewPages.js';
 import {argsParse, argsURL, localPrefix, parseHash} from './args.js';
-import {ollamaModels, ollamaPull} from './models.js';
 import {validatePlan, validateSite, validateSitePlan} from './model.js';
 import {AdaptiveSmoothing} from './smoothing.js';
 import {MapPage} from './mapPage.js';
@@ -72,9 +70,9 @@ export class SageRoadApp {
         this.printing = false;
         this.debug = window.location.search.includes('debug');
 
-        // Import the planning tools - they run a plan in the browser. The tools are the SageRoad application's (the
-        // project's web site doesn't have them), and its page's import map has their Node modules. The runs' files are
-        // kept - the terrain cache, and the model's saved answers - so a plan run again doesn't fetch them again.
+        // Import the planning tools - they run a plan in the browser. The tools are the SageRoad application's and the
+        // project's web site's (the viewer alone doesn't have them), and its page's import map has their Node module.
+        // The runs' files are kept - the terrain cache - so a plan run again doesn't fetch them again.
         this.importPlan = () => import('../../plan/lib/browser/io.js');
         this.runFiles = new Map();
         this.planValues = new WeakMap();
@@ -82,10 +80,6 @@ export class SageRoadApp {
         this.openError = null;
         this.loadedValue = undefined;
         this.fileHandle = null;
-        // Ollama's model downloads, and the window's fetch function
-        this.downloads = new Map();
-        this.downloadError = null;
-        this.fetchFn = (url, options) => window.fetch(url, options);
     }
 
 
@@ -105,12 +99,6 @@ export class SageRoadApp {
         });
         window.addEventListener('afterprint', () => {
             this.printing = false;
-        });
-        // Leaving the page stops the model downloads - the browser asks first
-        window.addEventListener('beforeunload', (event) => {
-            if (this.downloads.size > 0) {
-                event.preventDefault();
-            }
         });
         this.document.addEventListener('keydown', (event) => {
             // The keys of a focused input are its own
@@ -140,7 +128,61 @@ export class SageRoadApp {
             }
         });
 
+        void this.startOffline();
         this.route();
+    }
+
+
+    // Make the application work offline - the web site's service worker (offline.js) is its page element's
+    // "data-offline" attribute's URL. A new version of the site, once it's installed, waits until the application's
+    // pages are closed, or until the page's update notice is clicked: the new version is then the pages', and they
+    // reload. Without a service worker - in a browser without them, or if it can't be registered - the application
+    // works online.
+    async startOffline() {
+        const {window} = this;
+        const url = this.main.dataset.offline ?? null;
+        const container = window.navigator.serviceWorker ?? null;
+        if (url === null || container === null) {
+            return;
+        }
+        let registration;
+        try {
+            registration = await container.register(url);
+        } catch {
+            return;
+        }
+
+        // A new version that's waiting is the update notice's - the first version isn't an update
+        const isWaiting = () => {
+            if (registration.waiting !== null && container.controller !== null) {
+                this.showUpdate(registration.waiting);
+            }
+        };
+        registration.addEventListener('updatefound', () => {
+            const {installing} = registration;
+            installing.addEventListener('statechange', () => {
+                if (installing.state === 'installed') {
+                    isWaiting();
+                }
+            });
+        });
+        container.addEventListener('controllerchange', () => window.location.reload());
+        isWaiting();
+    }
+
+
+    // Show the update notice - its button tells the waiting version ("worker") to update
+    showUpdate(worker) {
+        const {document} = this;
+        if (document.getElementById('sageroad-update') !== null) {
+            return;
+        }
+        document.body.insertAdjacentHTML(
+            'beforeend',
+            '<p id="sageroad-update" class="sageroad-update" role="status">A new version of SageRoad is ready. ' +
+                '<button type="button" class="sageroad-button">Update</button></p>'
+        );
+        document.querySelector('#sageroad-update button').addEventListener('click', () => worker.postMessage('update'));
     }
 
 
@@ -314,15 +356,6 @@ export class SageRoadApp {
             return;
         }
 
-        // Ollama's models, or the models to download?
-        if (args.download) {
-            this.setPage(new DownloadPage(this, globals, args));
-            return;
-        } else if (args.models) {
-            this.setPage(new ModelsPage(this, globals));
-            return;
-        }
-
         // The plan config editor, or its marks' map?
         if ((args.edit ?? null) !== null) {
             this.setPage(new EditPage(this, globals, args.edit));
@@ -411,43 +444,6 @@ export class SageRoadApp {
         } else {
             this.window.scrollTo(0, 0);
         }
-    }
-
-
-    // Get Ollama's models (models.js's "ollamaModels") - null if Ollama doesn't answer
-    modelList() {
-        return ollamaModels(this.fetchFn);
-    }
-
-
-    // Download an Ollama model, if it isn't downloading - the page is told when the downloads change ("downloadsChanged" -
-    // its argument is true if a download ended), and a download that fails is the next models page's error
-    async downloadModel(id) {
-        if (this.downloads.has(id)) {
-            return;
-        }
-        const controller = new this.window.AbortController();
-        const download = {id, 'status': 'starting', 'completed': 0, 'total': null, controller};
-        this.downloads.set(id, download);
-        this.page?.downloadsChanged?.(false);
-        try {
-            await ollamaPull(this.fetchFn, id, controller.signal, ({status, completed, total}) => {
-                Object.assign(download, {status, completed, total});
-                this.page?.downloadsChanged?.(false);
-            });
-        } catch ({message}) {
-            if (!controller.signal.aborted) {
-                this.downloadError = `Could not download the model "${id}" - ${message}`;
-            }
-        }
-        this.downloads.delete(id);
-        this.page?.downloadsChanged?.(true);
-    }
-
-
-    // Stop a model download
-    stopDownload(id) {
-        this.downloads.get(id)?.controller.abort();
     }
 
 

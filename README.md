@@ -9,80 +9,75 @@
 SageRoad engineers low-volume roads (driveways, rural access roads, and forest roads) on USGS lidar
 terrain, and views the resulting road grading plans in 3D.
 
-The SageRoad application runs in your web browser. Make a plan - the road's start and end points (their
-latitudes and longitudes) and its planning notes - and run it: SageRoad builds the site from the USGS 3D
-Elevation Program's 1 meter lidar terrain, engineers the road's options from the start point to the
-end point, and costs them, and an [Ollama](https://ollama.com) model reads what the notes ask for.
-Then view the options' report and 3D views, edit the plan and run it again, and save it to a file.
+**[Open SageRoad](https://craigahobbs.github.io/sageroad/viewer/)** - it's a web application, so
+there's nothing to install, and it works offline. Make a plan - the road's start and end points
+(their latitudes and longitudes), and its design criteria - and run it: SageRoad builds the site
+from the USGS 3D Elevation Program's 1 meter lidar terrain, engineers the road's options from the
+start point to the end point, and costs them. Then view the options' report and 3D views, draw what
+the road must avoid or pass through on the site's map and run the plan again, and save it to a file.
 
 **[View the example road plan](https://craigahobbs.github.io/sageroad/viewer/#url=../example/example.json)** - an access road up a hill, with its road options' report,
-3D views, and 3D explorer - in the SageRoad viewer, on this project's web site. There's nothing to
-install. See The example, below.
+3D views, and 3D explorer. See The example, below.
 
 [![The example road plan's 3D views](https://craigahobbs.github.io/sageroad/example/screenshot.png)](https://craigahobbs.github.io/sageroad/viewer/#url=../example/example.json)
 
-The application needs only Python 3.11 or later. A site must be in the United States, where the USGS
-has 1 meter lidar terrain.
+A site must be in the United States, where the USGS has 1 meter lidar terrain.
 
 
-## Installing
+## Using SageRoad
 
-The application is a Python package - it needs [Python](https://www.python.org/downloads/) 3.11 or
-later. Install it from [PyPI](https://pypi.org/project/sageroad/), in a virtual environment:
+SageRoad is a web application, on this project's web site:
+[craigahobbs.github.io/sageroad/viewer/](https://craigahobbs.github.io/sageroad/viewer/). It runs in
+a current Chrome, Edge, Firefox, or Safari, and your plans stay on your computer - the page opens
+and saves their files, and it keeps the recent files in the browser's storage.
 
-```
-python3 -m venv sageroad-venv
-sageroad-venv/bin/pip install sageroad
-sageroad-venv/bin/sageroad
-```
+- **Offline** - once you've opened it, SageRoad works offline: its page, your plans, and a run of a
+  plan whose site's data it has. A plan's first run (or a run after its site's points, units,
+  margin, or spacing change) fetches the site's data from the USGS, so it needs the internet.
+- **Install it** - your browser may install SageRoad as an application, with its own window and
+  icon (Chrome and Edge do, from the address bar, and Safari does, with File > Add to Dock).
+- **Updates** - when a new version of SageRoad is ready, the page says so - **Update** reloads it
+  with the new version.
 
-On Windows, the virtual environment's commands are `sageroad-venv\Scripts\pip` and
-`sageroad-venv\Scripts\sageroad` (and `py -m venv sageroad-venv` makes it). `sageroad` opens the application
-in your web browser (Ctrl-C stops it - `sageroad -h` lists its options). To update it, run the same
-`pip install` with `--upgrade`.
-
-To have a model read your plans' notes, install [Ollama](https://ollama.com), and download a model
-that reads images on the application's **Ollama Models** page (a plan's **Run Plan** section links to
-it). Without a model, a plan's notes aren't read.
-
-The application runs offline - its page and its planning tools are the package's - except for the
-USGS's site data, which a plan's first run (or a run after its site's points, units, margin, or
-spacing change) fetches, the list of Ollama's models to download, and Ollama, on this computer (a
-model's download, and an Ollama cloud model, use the internet).
+SageRoad was a Python package (`pip install sageroad`) that served the application on your
+computer - it's no longer updated. Its plans are files, so open them in the web application. The
+plans its page kept in your browser's storage aren't the web application's - open them in the
+package's page, and save them to files, first.
 
 
 ## Your first road
 
-1. Run the application (`sageroad-venv/bin/sageroad`), and choose **New Plan**.
+1. [Open SageRoad](https://craigahobbs.github.io/sageroad/viewer/), and choose **New Plan**.
 2. Give the plan a title, and its start and end points - copy each point's latitude and longitude from
-   a map (Google Maps, say), and paste them into its latitude. Write the road's notes: what it's for,
-   and what it must avoid or pass through (see The plan's notes, below). **Done** makes the plan.
-3. **Run Plan**, with an Ollama model to read the notes (**Ollama Models**, beside it, downloads
-   one). The first run fetches the site's data from the USGS - it takes a minute or two, and longer
-   for a large site.
+   a map (Google Maps, say), and paste them into its latitude. Write the road's notes (what it's
+   for), and set its design criteria - its width, surface, and maximum grade, say (see The plan's
+   config, below). **Done** makes the plan.
+3. **Run Plan**. The first run fetches the site's data from the USGS - it takes a minute or two, and
+   longer for a large site.
 4. **View Plan** for its road options' report, and **Save** the plan to a file.
+5. **Edit Map** to draw the areas the road must avoid and the places it must pass through, and run
+   the plan again.
 
 
 ## The SageRoad application
 
-`sageroad` runs the application (or `make run`, in a clone of the repository), and opens it in your web
-browser (`Ctrl-C` stops it). Its home page:
+The application's home page:
 
 - **Open Plan** - choose or drop a plan's JSON file (and its source map image, to show it in the
   report). The files stay on your computer - they're kept in the browser's storage, and the home
   page lists the recent files (remove one with its ✕).
-- **New Plan** - a form for the plan's config: its title, units, start and end points, notes, design
-  criteria, cost rates, and its site's margin and grid spacing. An empty member is its default - its
-  box shows it.
+- **New Plan** - a form for the plan's config: its title, units, start and end points, notes, the
+  existing roads it rules out, design criteria, cost rates, and its site's margin and grid spacing.
+  An empty member is its default - its box shows it.
 
 A plan is its config and, once it's run, its **road options**. The opened or new plan is the
 **loaded plan** - the home page shows its config (its points, the distance between them, its notes,
-criteria, and marks), and what can be done with it:
+criteria, marks, and the roads it rules out), and what can be done with it:
 
 - **View Plan** - its road options' report (each option's length, maximum grade, earthwork, walls,
   warnings, and cost score, its plan and profile, and its 3D views), and the 3D explorer.
-- **Edit Plan** - its config: the notes, say. If the plan has road options, they're from the config
-  before - run the plan to engineer them again.
+- **Edit Plan** - its config: the maximum grade, say. If the plan has road options, they're from the
+  config before - run the plan to engineer them again.
 - **Edit Map** - draw its config's marks on its site's map (once it's run): the areas the road must
   avoid (a property line's setback, an easement), the existing roads that the USGS doesn't map (a
   track - the shaded relief shows one's worn trough), and the places the road must pass through.
@@ -90,41 +85,23 @@ criteria, and marks), and what can be done with it:
   streams, roads, and road options. The page fills the window - the map fits the site, and the
   selected mark is beside it. Scroll to zoom, and drag to move. Draw an area's corners or a
   road's points with clicks (double-click or Enter finishes, Backspace removes the last point), or
-  click a place. Select a mark to rename or delete it, or drag its points. A mark that a run found
-  for the notes is dashed - edit it to correct it (it's yours then). **Done** makes the marks the
-  plan's. Run the plan again to engineer its road options with the marks - its site's data is kept,
-  so the USGS isn't asked for it again.
-- **Run Plan** - choose an Ollama model to read its notes (or none - the last model chosen is the
-  default). If the notes can't be read - Ollama isn't running, or it has no models - or won't be
-  (no model is chosen), or the model doesn't read images (it can't find the notes' places on the
-  map), it says so. The run's steps are shown as it goes, with its time, and its result and report when it's
-  done. The run is made in the background, so the page goes on while it runs. **Stop** stops it at
-  once - and its work is thrown away. The road options it engineers are the plan's, and so are the
-  places it found for the notes (see Planning a road, below). A plan that's run again keeps its
-  site's data (its terrain,
-  streams, roads, and map), so the USGS isn't asked for it again - unless its points, units, margin,
-  or spacing changed, or "Fetch the site's data from the USGS again" is checked. **Clear Road
-  Options** clears them - the plan keeps its site's data.
+  click a place. Select a mark to rename or delete it, drag its points, or set their latitudes and
+  longitudes - type or paste them beside the map, a line each (a surveyed easement's corners, say).
+  **Done** makes the marks the plan's. Run the plan again to engineer its road options with the
+  marks - its site's data is kept, so the USGS isn't asked for it again.
+- **Run Plan** - the run's steps are shown as it goes, with its time, and its result and report when
+  it's done. The run is made in the background, so the page goes on while it runs. **Stop** stops it
+  at once - and its work is thrown away. The road options it engineers are the plan's (see Planning
+  a road, below). A plan that's run again keeps its site's data (its terrain, streams, roads, and
+  map), so the USGS isn't asked for it again - unless its points, units, margin, or spacing changed,
+  or "Fetch the site's data from the USGS again" is checked. **Clear Road Options** clears them - the
+  plan keeps its site's data.
 - **Save** the plan to its file - the file it was opened from, or saved to - or **Save As** another,
   to duplicate it (and run it with another config, say). In a browser that can't write to a file
   (Firefox and Safari), it's **Download** - the plan's file is downloaded. A plan with road options
   keeps its config and its map image, so it's one file - and a plan without road options is its
   config's file.
 - **Close** it - if it has changes that aren't saved, you're asked first.
-- **Ollama Models** - Ollama's models on this computer: whether each reads images, its parameters,
-  size, and modified date. **Delete** a model, or **Update** it (download it again), and see a
-  download's progress (**Stop** stops it). **Download Models** lists the models of Ollama's library -
-  filter them by how recent they are, whether your computer runs them (**Compatible** - a local
-  model needs about a byte of memory for each of its parameters), their type (local, cloud, or
-  MLX - a Mac with Apple silicon's), and their capability (**Vision** - a model that reads images,
-  **Chat** - one that answers questions, which an embedding or decision model doesn't, or **All**),
-  sort them, and download one of a model's sizes. Each model's capabilities are listed (vision,
-  tools, thinking, ...). It starts with the compatible local models that read images, of the last 6
-  months, the most recently modified first. A download stops if the page is closed or reloaded -
-  you're asked first.
-
-Ollama answers the application's page when it runs on this computer (`http://127.0.0.1:11434`) - the
-page asks Ollama itself, for its models, their downloads, and a run's questions.
 
 
 ## Planning a road
@@ -146,21 +123,21 @@ A plan's config - its **road site model** - is a JSON file:
         "description": "The bench above the creek"
     },
     "notes": [
-        "A single-lane gravel driveway with fire apparatus access.",
-        "Stay off the creek's east bank."
-    ]
+        "A single-lane gravel driveway with fire apparatus access."
+    ],
+    "criteria": {"width": 14, "surface": "gravel", "maxGrade": 10}
 }
 ```
 
 The points' latitudes and longitudes are decimal degrees, as a phone or a map application gives them
-(the United States' longitudes are negative). A config may also have design criteria (`criteria` -
-the road's width and surface, its maximum grade and minimum radius, and more), cost rates
-(`costRates`), the distance its site extends beyond the start and end points (`margin`), its terrain
-grid's spacing (`spacing`), and its **marks** - the areas the road must avoid
-(`exclusions`, polygons of latitudes and longitudes), the existing roads the USGS doesn't map (`roads`
-- a track, a driveway - that a road may follow), and the places a road must pass through
-(`passThrough`) - draw them with **Edit Map**. The model documentation (linked from the viewer's
-report) describes every member.
+(the United States' longitudes are negative). A config may also have notes (`notes`), design
+criteria (`criteria` - the road's width and surface, its maximum grade and minimum radius, and
+more), the existing roads it rules out (`ruleOut`), cost rates (`costRates`), the distance its site
+extends beyond the start and end points (`margin`), its terrain grid's spacing (`spacing`), and its
+**marks** - the areas the road must avoid (`exclusions`, polygons of latitudes and longitudes), the
+existing roads the USGS doesn't map (`roads` - a track, a driveway - that a road may follow), and the
+places a road must pass through (`passThrough`) - draw them with **Edit Map**. See The plan's config,
+below - and the model documentation (linked from the viewer's report) describes every member.
 
 A run of the plan:
 
@@ -169,10 +146,9 @@ A run of the plan:
    site. Its streams are the USGS National Hydrography Dataset's (moved to the bottoms of their
    valleys), its roads and trails and its topographic map image are the USGS National Map's, and its
    marks are the config's.
-2. **Reads the notes**, with a model - see The plan's notes, below.
-3. **Engineers the road options:**
+2. **Engineers the road options:**
    - **Existing Roads** - the least-cost road, following the site's existing roads where upgrading
-     them costs less than a new road (if it follows any)
+     them costs less than a new road (if it follows any) - but not the roads the config rules out
    - **New Road** - the least-cost all-new road
    - **Another corridor** - the least-cost road around the middle of those two, through the middle of
      that way (named for its side - "West Corridor"), if it's a real choice: within the grade limit,
@@ -200,35 +176,27 @@ A run of the plan:
    there's no road within the grade limit, the site's margin is enlarged by half, and the plan is
    made again - at most twice. On ground too steep for a road at the maximum grade - a canyon's
    walls, say - a run ends with no road, and says where the road it found is too deep.
-4. **Keeps the best options** - at most four, in cost score order (another corridor is the first
-   that isn't kept) - and writes their descriptions: the plan's facts, what the notes asked for, and
-   what the run did with them.
+3. **Keeps the best options** - at most four, in cost score order (another corridor is the first
+   that isn't kept) - and **describes the plan**: its notes, its facts, and what the run did with its
+   config. What it couldn't act on - a road to rule out that the site doesn't have, say - is reported,
+   and it's in the plan's limitations.
 
 
-### The plan's notes
+### The plan's config
 
-The notes are the road's purpose, constraints, and preferences, in your words. A model (an Ollama
-model) is asked what they ask for:
+What a road is for, and what it must do, is its plan's config - there's nothing to infer:
 
-- the road's **width** and **surface**, a **maximum grade** and **minimum radius**, and the depth of
-  a stream crossing's fill that a **bridge** replaces (the config's own criteria win)
-- the **existing roads to rule out** - a private or closed road, say - which the options don't follow
-- the **places to avoid**, and the **places to pass through**
+- its **notes** - the road's purpose, and anything else the plan's reader should know, in your words.
+  They open the plan's description, a paragraph each - a run doesn't act on them.
+- its **design criteria** - the road's width and surface, its maximum grade and minimum radius, its
+  rock cut slope, its maximum wall and slope heights, and the depth of a stream crossing's fill that
+  a bridge replaces (without it, a stream crossing is a culvert)
+- the **existing roads it rules out** - a private or closed road, say - by their names (a line each,
+  as the site's map names them), which the options don't follow
+- its **marks** - the areas to avoid, the existing roads the USGS doesn't map, and the places to pass
+  through - drawn on the site's map (**Edit Map**), or set there by their latitudes and longitudes
 
-A place's coordinates may be in the notes ("the easement's corners are 44.0011, -114.9981; ..."):
-three or more corners are an area to avoid, and one point is a place to pass through. Otherwise the
-model finds the place on the site's topographic map. Each place it finds is one of the config's marks,
-with how it was found - so a plan that's run again doesn't look for it again. Correct a found mark by
-editing it on the map (it's yours then), and a mark that was found for a place the notes don't name
-any more is removed. A place the model can't find - an easement, a property line - draw on the map. A model's reading of a map is the weakest part of a plan - the plan's description says what
-the model found, to be verified. A note the run can't act on is reported, and it's in the plan's
-limitations.
-
-The model's questions are small - a paragraph, and a map image - with a JSON answer that's checked:
-the model doesn't run the plan. Without a model, the notes aren't read, and the plan is the tools'
-alone.
-
-Typical criteria, for the config's design criteria or the notes (from the USFS *Low-Volume Roads
+Typical criteria (from the USFS *Low-Volume Roads
 Engineering Best Management Practices Field Guide*, AASHTO low-volume road guidance, and fire codes):
 
 | | Driveway / fire access | Rural access road | Forest / ranch road |
@@ -298,19 +266,16 @@ The explorer's URL keeps its view, so it can be reloaded or shared.
 
 ### Viewing a road plan
 
-The application views a road plan that's opened, or made by a run. The viewer is also a web site,
-[craigahobbs.github.io/sageroad/viewer/](https://craigahobbs.github.io/sageroad/viewer/) (see
-Publishing, below), that views plans without installing anything:
+The application views a road plan that's opened, or made by a run:
 
-- **Open a local plan** - on the viewer's home page, select or drop the plan's JSON file (and its
-  source map image, to show it in the report). Local files stay on your computer - they're kept in
-  the browser's storage, so the plan's URL works after a reload, and the home page lists the recent
+- **Open a local plan** - on the home page, select or drop the plan's JSON file (and its source map
+  image, to show it in the report). Local files stay on your computer - they're kept in the
+  browser's storage, so the plan's URL works after a reload, and the home page lists the recent
   plans.
 - **View a plan URL** - `viewer/#url=<plan.json URL>` (the URL is relative to the viewer). The plan's
   map image is relative to the plan's URL. Plans hosted on another site must allow cross-origin
   requests (CORS).
-- **View the example** - the web site's viewer has a link to the example on its home
-  page.
+- **View the example** - the home page has a link to the example (it isn't kept offline).
 
 The viewer validates every plan it loads against the road plan model (see The road plan model, below), and
 reports the first problem it finds.
@@ -381,13 +346,12 @@ to the model documentation.
 The [example](https://craigahobbs.github.io/sageroad/example/example.json) is an access road up a hill at the south edge of Kennewick,
 Washington - not quite half a mile of road, to climb 200 feet. It was made by the application, from
 its config, [site.json](https://craigahobbs.github.io/sageroad/example/site.json): the road's start and end points, as latitudes and
-longitudes, its planning notes, and its marks - the house lots at the foot of the hill, which the road
+longitudes, its notes, and its marks - the house lots at the foot of the hill, which the road
 must avoid, and an unmapped dirt track to the hilltop, which a road may follow.
 
 The site's terrain is the USGS's 1 meter lidar elevations, and its features are the USGS's roads and
 stream, the config's marks, and a draw of the hill that an option crosses, which the run added. The run
-read the notes with a local model (the road is gravel, and its grade is 12% at most), and engineered
-three options: the least-cost road, which follows the track to the hilltop, an all-new road, and a
+engineered three options: the least-cost road, which follows the track to the hilltop, an all-new road, and a
 road in another corridor, around the hill's west side. The plan keeps its image - the USGS topographic
 map of the site, for the report's source map - so the example is one file. Open the config in the
 application and run it to make the plan again.
@@ -414,7 +378,7 @@ up-to-date 22, 24, or 26), and [Python](https://www.python.org/downloads/) 3.11 
   `inherit` (`setx MSYS2_PATH_TYPE inherit`, in PowerShell).
 
 ```
-make run          # run the application from the repository, in the browser
+make run          # run the web application from the repository (the staged web site), in the browser
 make commit       # the pre-commit gate: the viewer's, the planning tools', and the application's tests and lint
 make test         # run the unit tests (TEST=name runs the viewer's and the planning tools' tests of a name)
 make lint         # run simple-esm-lint on the viewer and the planning tools, and pylint on the application
@@ -435,15 +399,19 @@ top-level makefile delegates to the project's subprojects - run `make` in one fo
 | `example/` | The example - its road site model, and its plan |
 
 The planning tools' command line - `node plan/bin/plan.js site`, `options`, `route`, and `auto` -
-checks the tools against the USGS's services, and compares their plans when they change. It doesn't
-ask a model. `CLAUDE.md` is the repository guide for Claude Code.
+checks the tools against the USGS's services, and compares their plans when they change. `CLAUDE.md`
+is the repository guide for Claude Code.
 
 
 ### Publishing
 
 `make site` stages the project's web site in `build/gh-pages/`: this README at its root (rendered by
 `index.html`, a [MarkdownUp](https://github.com/craigahobbs/markdown-up#readme) page), the example
-plan, and the viewer in `viewer/`. `make gh-pages` runs the pre-commit gate, stages the site, and
+plan, the viewer in `viewer/`, and the planning tools in `plan/lib/` - the site's application runs a
+plan, as the package's does. The site's application works offline, and it's installable: its service
+worker (`sw.js`) caches the application's files, and a new version of the site is the page's update
+notice. The site's staging checks it - its links and imports are the site's, and it loads nothing
+from the internet but the USGS's services. `make gh-pages` runs the pre-commit gate, stages the site, and
 updates a checkout of the repository's `gh-pages` branch in `../sageroad.gh-pages` - commit and push it
 there to publish (GitHub Pages serves the branch).
 

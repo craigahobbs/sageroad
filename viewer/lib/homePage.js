@@ -6,11 +6,6 @@ import {defaultRates, orderPlan, planCriteria, planText, sageRoadTypes, unitScal
 import {escapeHtml, number, unitLabel} from './format.js';
 import {formHtml, formPastePoint, formPlaceholders, formValue, memberWords} from './form.js';
 import {latLongDistance, latLongText} from './geo.js';
-import {ollamaMissingHtml} from './modelsPage.js';
-
-
-// The local storage key of the last model chosen to run a plan
-const modelKey = 'sageRoadModel';
 
 
 // Create a file name from a title - without the characters a file's name can't have
@@ -32,7 +27,7 @@ function memberText(members) {
 
 
 // Create a plan config's summary HTML - its points, the distance between them, its notes, its criteria and cost rates,
-// and its marks' counts
+// its marks' counts, and the existing roads it rules out
 function siteSummaryHtml(site) {
     const pointHtml = (point, label) => `${escapeHtml(point.label ?? label)} (${latLongText([point.latitude, point.longitude])})`;
     const distance = latLongDistance(site.start, site.end) / unitScale(site);
@@ -57,6 +52,9 @@ function siteSummaryHtml(site) {
             details.push(`<strong>${name}:</strong> ${count}.`);
         }
     }
+    if ('ruleOut' in site) {
+        details.push(`<strong>Roads ruled out:</strong> ${escapeHtml(site.ruleOut.join(', '))}.`);
+    }
     if (details.length > 0) {
         html.push(`<p>${details.join(' ')}</p>`);
     }
@@ -71,8 +69,8 @@ function durationText(milliseconds) {
 }
 
 
-// The home page - open a plan, or make a new one. A plan is its config - the road's start and end points, and its
-// notes - and, once it's run, its road options. The loaded plan is shown: it's viewed (its road options' report),
+// The home page - open a plan, or make a new one. A plan is its config - the road's start and end points, its design
+// criteria, and its marks - and, once it's run, its road options. The loaded plan is shown: it's viewed (its road options' report),
 // edited (its config), run (which engineers its road options), saved to a file, or closed.
 export class HomePage {
     constructor(app, globals) {
@@ -80,14 +78,13 @@ export class HomePage {
         this.globals = globals;
         this.closed = false;
         this.tools = null;
-        this.models = undefined;
         this.runResult = null;
         const example = app.main.dataset.example ?? null;
         const html = [
             '<h1>SageRoad</h1>',
-            '<p>SageRoad engineers low-volume roads on USGS lidar terrain. A plan is a road\'s start and end points, and its ' +
-                'planning notes - running it engineers its road options on the site\'s terrain, and costs them. A plan\'s ' +
-                'road options are viewed in a report, with 3D views.</p>',
+            '<p>SageRoad engineers low-volume roads on USGS lidar terrain. A plan is a road\'s start and end points, its design ' +
+                'criteria, and the marks on its map - running it engineers its road options on the site\'s terrain, and costs ' +
+                'them. A plan\'s road options are viewed in a report, with 3D views.</p>',
             '<div class="sageroad-open">',
             '<p class="sageroad-actions"><button type="button" id="sageroad-open" class="sageroad-button">Open Plan</button>' +
                 '<button type="button" id="sageroad-new" class="sageroad-button">New Plan</button>' +
@@ -185,13 +182,9 @@ export class HomePage {
             html.push(
                 '<h3 id="loaded-run">Run Plan</h3>',
                 '<p>A run builds the site from the USGS\'s lidar terrain, and engineers the plan\'s road options - it takes a ' +
-                    'minute or two. A model is asked only what the notes ask for.</p>',
-                '<p class="sageroad-actions"><label>Model: <select id="sageroad-run-model"><option value="">No model - the notes ' +
-                    'aren\'t read</option></select></label>' +
-                    `${button('sageroad-run', 'Run Plan', true)}${hasOptions ? button('sageroad-clear', 'Clear Road Options') : ''}` +
-                    `<a id="sageroad-models" class="sageroad-button" href="${escapeHtml(argsURL(globals, {'models': true}))}" hidden>` +
-                    'Ollama Models</a></p>',
-                '<p id="sageroad-model-message" hidden></p>',
+                    'minute or two.</p>',
+                '<p class="sageroad-actions">' +
+                    `${button('sageroad-run', 'Run Plan', true)}${hasOptions ? button('sageroad-clear', 'Clear Road Options') : ''}</p>`,
                 ...(value !== null ? ['<p><label><input type="checkbox" id="sageroad-run-fetch"> Fetch the site\'s data from the USGS ' +
                     'again - its terrain, streams, roads, and map (a site with other points, units, margin, or spacing is fetched ' +
                     'anyway)</label></p>'] : []),
@@ -258,7 +251,7 @@ export class HomePage {
     }
 
 
-    // Prepare to run the plan - the planning tools, and Ollama's models
+    // Prepare to run the plan - the planning tools
     async prepareRun() {
         const {app} = this;
         const {document} = app;
@@ -266,56 +259,14 @@ export class HomePage {
             this.tools ??= await app.importPlan();
         } catch {
             if (!this.closed) {
-                document.getElementById('sageroad-run-message').textContent = 'A plan is run by the SageRoad application - this ' +
-                    'page doesn\'t have its planning tools. Install it ("pip install sageroad"), and run "sageroad".';
+                document.getElementById('sageroad-run-message').textContent = 'A plan is run by the SageRoad web application ' +
+                    '(craigahobbs.github.io/sageroad/viewer/) - this page is the viewer alone, without the planning tools.';
             }
             return;
         }
-        // The models that answer questions - null if Ollama doesn't answer
-        if (this.models === undefined) {
-            const models = await app.modelList();
-            this.models = models === null ? null : models.filter(({isChat}) => isChat !== false);
-        }
-        const {models} = this;
-        const select = this.closed ? null : document.getElementById('sageroad-run-model');
-        if (select !== null) {
-            // The model is the last model chosen, if Ollama has it
-            const lastModel = app.storageGet(modelKey);
-            select.insertAdjacentHTML('beforeend', (models ?? []).map(({id}) => (
-                `<option${id === lastModel ? ' selected' : ''}>${escapeHtml(id)}</option>`
-            )).join(''));
-            const messageElement = document.getElementById('sageroad-model-message');
-            const showMessage = () => {
-                messageElement.innerHTML = this.modelMessageHtml(select.value);
-                messageElement.hidden = messageElement.innerHTML === '';
-            };
-            select.addEventListener('change', () => {
-                app.storageSet(modelKey, select.value !== '' ? select.value : null);
-                showMessage();
-            });
-            showMessage();
-            document.getElementById('sageroad-models').hidden = false;
+        if (!this.closed) {
             document.getElementById('sageroad-run').disabled = false;
         }
-    }
-
-
-    // Create the run's model message HTML - why the notes can't be read, or won't be, or why their places can't be found.
-    // "id" is the chosen model's ID ("" for no model).
-    modelMessageHtml(id) {
-        const {app, globals, models} = this;
-        if (models === null) {
-            return ollamaMissingHtml('a model can\'t read the plan\'s notes');
-        } else if (models.length === 0) {
-            return 'Ollama has no models that answer questions, so the plan\'s notes can\'t be read - ' +
-                `<a href="${escapeHtml(argsURL(globals, {'download': true}))}">download a model</a> that reads images.`;
-        } else if (id === '') {
-            return (app.loaded.site.notes ?? []).length > 0 ? 'No model is chosen - the plan\'s notes won\'t be read.' : '';
-        } else if (models.find((model) => model.id === id).isVision === false) {
-            return `The model "${escapeHtml(id)}" doesn't read images - it reads the notes, but it can't find their places on the ` +
-                'site\'s map.';
-        }
-        return '';
     }
 
 
@@ -324,13 +275,11 @@ export class HomePage {
         const {app, tools} = this;
         const {document, window} = app;
         const {loaded} = app;
-        const select = document.getElementById('sageroad-run-model');
-        const model = select.value !== '' ? select.value : null;
         const fetchElement = document.getElementById('sageroad-run-fetch');
         const fetch = fetchElement?.checked ?? false;
-        const controls = [select, ...document.querySelectorAll(
+        const controls = document.querySelectorAll(
             '#sageroad-loaded button, #sageroad-run-fetch, #sageroad-open, #sageroad-new, #sageroad-recent button'
-        )];
+        );
         for (const control of controls) {
             control.disabled = true;
         }
@@ -344,10 +293,9 @@ export class HomePage {
         stopButton.className = 'sageroad-button';
         stopButton.textContent = 'Stop';
         runButton.replaceWith(stopButton);
-        document.getElementById('sageroad-models').hidden = true;
 
-        // The run's steps - the notes are read only with a model
-        const steps = tools.autoSteps.filter(({isModel}) => model !== null || !isModel);
+        // The run's steps
+        const steps = tools.autoSteps;
         const progressElement = document.getElementById('sageroad-run-progress');
         progressElement.hidden = false;
         progressElement.innerHTML = [
@@ -400,7 +348,7 @@ export class HomePage {
         let result;
         try {
             result = await tools.planRoad(window, {'site': loaded.site, plan}, {
-                model, status, 'files': app.runFiles, 'signal': controller.signal, fetch
+                status, 'files': app.runFiles, 'signal': controller.signal, fetch
             });
         } catch ({message}) {
             result = {'code': 1, 'lines': [`error: ${message}`], 'plan': null};
@@ -408,7 +356,7 @@ export class HomePage {
         isRunning = false;
 
         // The road options are the loaded plan's - unless another plan was loaded while it ran (the page was left) - and
-        // its config is the run's: the places its notes name that the run found are its marks, and its margin may be larger
+        // its config is the run's: its margin may be larger
         if (result.code === 0 && app.loaded === loaded) {
             const name = loaded.name ?? titleFileName(loaded.site.title);
             await app.storeLocal(name, new window.Blob([planText(result.plan)], {'type': 'application/json'}));
@@ -548,9 +496,10 @@ export class EditPage {
         this.site = this.isNew ? {'units': 'feet'} : loaded.site;
         app.render(title, [
             `<h1>${title}</h1>`,
-            '<p>A plan\'s config is the road\'s start and end points, and its planning notes - the road\'s purpose, constraints, ' +
-                'and preferences. A member with a * is required, and an empty member is its default. To set a point, copy ' +
-                'its latitude and longitude from a map and paste them into its latitude ("46.16755, -119.16811").</p>',
+            '<p>A plan\'s config is the road\'s start and end points, its notes, and its design criteria. A member with a * is ' +
+                'required, and an empty member is its default. To set a point, copy its latitude and longitude from a map and ' +
+                'paste them into its latitude ("46.16755, -119.16811"). The areas the road must avoid, and the places it must ' +
+                'pass through, are drawn on the plan\'s map, once it\'s run ("Edit Map").</p>',
             `<form id="sageroad-site" class="sageroad-form">\n${formHtml(sageRoadTypes, 'RoadSite', this.site)}\n</form>`,
             '<p id="sageroad-edit-status" class="sageroad-error"></p>',
             '<p class="sageroad-actions"><button type="button" id="sageroad-edit-done" class="sageroad-button">Done</button>' +
@@ -580,8 +529,9 @@ export class EditPage {
     }
 
 
-    // Show the optional members' defaults - the design criteria's (in the plan config's units), the cost rates', and
-    // the site's margin and grid spacing (if the planning tools are loaded, and the points are set)
+    // Show the optional members' defaults - the design criteria's (in the plan config's units - the bridge fill has
+    // none), the cost rates', and the site's margin and grid spacing (if the planning tools are loaded, and the points
+    // are set)
     updateDefaults() {
         if (this.closed) {
             return;
@@ -591,7 +541,7 @@ export class EditPage {
         const placeholders = {};
         const criteria = planCriteria({'units': site.units});
         for (const [name, value] of Object.entries(criteria)) {
-            placeholders[`criteria.${name}`] = `${value}`;
+            placeholders[`criteria.${name}`] = `${value ?? ''}`;
         }
         for (const [name, value] of Object.entries(defaultRates)) {
             placeholders[`costRates.${name}`] = `${value}`;

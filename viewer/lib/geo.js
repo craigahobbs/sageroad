@@ -117,6 +117,16 @@ export function latLongText([latitude, longitude]) {
 }
 
 
+// A point's text - a latitude and a longitude, as a map copies them ("46.16755, -119.16811")
+const rePoint = /^\s*\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?\s*$/;
+
+
+// Parse a point's text - returns its latitude's and its longitude's text, or null if it isn't a point's
+export function latLongParse(text) {
+    return text.match(rePoint)?.slice(1) ?? null;
+}
+
+
 // Compute the distance between two points on the Earth (objects with a "latitude" and a "longitude", in degrees), in
 // meters - the great circle's (the haversine formula)
 export function latLongDistance(point1, point2) {

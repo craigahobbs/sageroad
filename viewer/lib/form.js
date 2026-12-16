@@ -2,6 +2,7 @@
 // from the struct's type model, so it has the model's members, and their documentation.
 
 import {escapeHtml} from './format.js';
+import {latLongParse} from './geo.js';
 
 
 // Get the kind of a member's form control from its type - "string", "number", "enum", "struct", "strings" (an array
@@ -157,19 +158,15 @@ export function formValue(types, typeName, element, value = {}, path = '') {
 }
 
 
-// A point's text - a latitude and a longitude, as a map copies them ("46.16755, -119.16811")
-const rePoint = /^\s*\(?\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)?\s*$/;
-
-
-// Paste a point's text into a form's latitude - it's the latitude and its longitude. "element" is the form's element,
-// and "event" is its paste event.
+// Paste a point's text (a latitude and a longitude, as a map copies them - "46.16755, -119.16811") into a form's
+// latitude - it's the latitude and its longitude. "element" is the form's element, and "event" is its paste event.
 export function formPastePoint(element, event) {
     const {member = ''} = event.target.dataset;
-    const match = event.clipboardData.getData('text').match(rePoint);
+    const point = latLongParse(event.clipboardData.getData('text'));
     const longitude = member.endsWith('latitude') ? element.querySelector(`[data-member="${member.slice(0, -8)}longitude"]`) : null;
-    if (match !== null && longitude !== null) {
+    if (point !== null && longitude !== null) {
         event.preventDefault();
-        [, event.target.value, longitude.value] = match;
+        [event.target.value, longitude.value] = point;
     }
 }
 
