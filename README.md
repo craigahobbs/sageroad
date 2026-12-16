@@ -471,7 +471,8 @@ loads nothing from the internet but the USGS's services. `make gh-pages` runs th
 and updates a checkout of the repository's `gh-pages` branch in `../sageroad.gh-pages` - commit and push it there to
 publish (GitHub Pages serves the branch).
 
-SageRoad's version is its `package.json`'s, and `make changelog` updates `CHANGELOG.md`.
+SageRoad has no version - a deploy is a release. `make changelog` updates `CHANGELOG.md` with the commits since its
+last section, under the date.
 
 The published application is its complete source - including the earthwork and cost model - and the site is public.
 Road plans and map images are user data: don't add them to the site unless they're meant to be public.

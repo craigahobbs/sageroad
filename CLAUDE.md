@@ -103,7 +103,8 @@ project's own procedure ("Performance work", below) takes precedence here.
 - A road site model and a road plan model are each a JSON file of any name - there's no file naming convention
   (no `.site.json`).
 - The application loads nothing from the internet but the USGS's services (the staging checks - `lib/webSite.js`).
-  SageRoad's version is its `package.json`'s, and `make changelog` updates its changelog (CHANGELOG.md).
+  SageRoad has no version (its `package.json` is private, and has none) - a deploy (`make gh-pages`, then a push of
+  the gh-pages checkout) is a release, and `make changelog` adds the commits since its last section, under the date.
 - Road plan files and their work directories (`*.work/`, git-ignored) usually live outside the repo - they're user
   data, so don't add them to the repo or the web site.
 - The road plan model is defined, validated, and documented with Schema Markdown: its schema text is in `model.js`
