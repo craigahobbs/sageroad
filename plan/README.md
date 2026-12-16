@@ -6,7 +6,7 @@ SageRoad application ([../app/](../app/README.md)) runs them in the browser. The
 [SageRoad viewer](../viewer/README.md)'s road plan model. See the project's [README](../README.md).
 
 `bin/plan.js` is the tools' command line, for their development - it checks the tools against the USGS's services,
-and compares their plans when they change. It doesn't ask a model. Every command has a `-h` argument.
+and compares their plans when they change. Every command has a `-h` argument.
 
 ```sh
 node bin/plan.js auto <site.json> <plan.json>    # plan a road by procedure - as the application's run does
@@ -19,58 +19,45 @@ node bin/plan.js route <plan.json> -n NAME       # engineer a road option - its 
 ## A plan's run
 
 `auto` plans a road by procedure (`lib/auto.js`'s `autoPlan`) - the application's run (`lib/browser/io.js`'s
-`planRoad`). Its steps are its code's, in order: the site, the notes' directives (with a model), the notes' places
-(the plan config's marks), the standard options and an option through each place to pass through (with the unmapped
-draws they cross added as streams, until they cross none - `lib/draws.js`), another corridor (once the other options
-cross no unmapped draws - if it's an option that crosses any, they're added and the options are engineered again), the
-options it keeps (the best first), and the descriptions (`lib/draft.js`'s, with what the run did). If the Existing
-Roads or New Road option is at the site's edge, or there's no road within the grade limit, the plan config's margin
-is enlarged by half and the site is created again (at most twice). The run's plan config changes when its marks or
-its margin do - the plan keeps it (its `site` member), so the application's loaded plan's config is the run's, and
-the command line writes its file.
+`planRoad`). Its steps are its code's, in order: the site, the standard options and an option through each of the plan
+config's places to pass through (with the unmapped draws they cross added as streams, until they cross none -
+`lib/draws.js`), another corridor (once the other options cross no unmapped draws - if it's an option that crosses any,
+they're added and the options are engineered again), the options it keeps (the best first), and the descriptions
+(`lib/draft.js`'s, with what the run did). If the Existing Roads or New Road option is at the site's edge, or there's
+no road within the grade limit, the plan config's margin is enlarged by half and the site is created again (at most
+twice). The run's plan config changes when its margin does - the plan keeps it (its `site` member), so the
+application's loaded plan's config is the run's, and the command line writes its file.
+
+What a road must do is its plan config's - a run infers nothing, and asks no model. Its design criteria are the
+road's width and surface, its maximum grade and minimum radius, and the depth of a stream crossing's fill that a
+bridge replaces (`bridgeFill`). The existing roads it rules out (`ruleOut` - their names, whatever their case) aren't
+followed (`options` and `route` don't follow them - `--rule-out` - and they stay the plan's roads, so a plan that's
+made again is made the same) - a name that isn't one of the site's roads' is reported, and it's in the plan's
+limitations, as is a place to pass through that the road can't. Its notes aren't acted on: they open the plan's
+description, a paragraph each.
 
 A run makes its plan in memory: the tools' functions take a plan and change it or return one (`createSite`,
 `standardOptions`, `corridorOption`, `engineerOption`, `keepOptions`, `addDraws`, `describePlan`), and a plan is
 read and written only by the command line's commands (`lib/cli.js` - it's the one module that parses arguments, and
 it isn't the browser's) and the application's page. The plan a run returns is in the model's order - its site's plan
 is validated, and what the tools add to it is made in that order. A run's files are its work directory's (the
-terrain cache, the model's saved answers, and the plots a model was asked of) and its map image. A terrain's draws,
+terrain cache) and its map image. A terrain's draws,
 and a topography's route lattices (one with its existing roads, and one without), are found once and kept, so a
 run's options share them.
 
-A model doesn't run the plan: it's asked questions (`lib/ollama.js`, Ollama's chat API), each a paragraph and at most
-one image, each answered with a JSON object of the question's schema that `auto` checks. The notes question's answer
-is the notes' directives - the road's width and surface, a maximum grade and minimum radius (the plan config's own
-criteria win), a bridge's fill depth, the existing roads to rule out (`options` and `route` don't follow them -
-`--rule-out` - and they stay the plan's roads, so a plan that's made again is made the same), the places to avoid
-and to pass through (and the coordinates the notes give for them), and the notes it doesn't cover (they're reported,
-and they're in the plan's limitations). A place's coordinates are used only if each number is one of the notes'. A
-place without coordinates is found on the site's map: the model is shown a plot of the map with the plan's
-coordinates' grid (`lib/plot.js`), and its answer is a rectangle - which the model corrects on a closer look - or a
-point. A rectangle that contains the start or end point is cut back from it by the minimum radius, and one that covers
-more than a quarter of the site isn't a place. The questions are asked without thinking, with a limited answer: a
-local model that thinks about an image may think for minutes, and a request that's abandoned keeps the model busy.
-
-A place that's found is one of the plan config's marks - an exclusion area, or a place to pass through - with how it
-was found (its `found` member: the notes' place, and the model and what it saw there). A place that has a mark (one
-found for it, or the author's mark of its name) isn't found again, and a mark that was found for a place the notes
-don't name any more is removed (`--fresh` finds them again). The model's answers are saved in the work directory
-(`decisions.json`) - the notes' answer while the notes and the model are the same, and a place's while the site's
-grid is the same, too - so a place it didn't find isn't asked again.
-
 `lib/browser/` is the tools in a web browser, for the SageRoad application's page: `io.js` is the tools' input and
-output functions there - files in memory, the USGS's services, its elevation models, and Ollama by `fetch`, and a
-plot's PNG image by a canvas - and `planRoad`, which runs a plan config with `autoPlan` and returns the road plan, its
-map image a data URL (a run of the same site keeps the plan's site data and the features that were added to it - its
-options are the run's - and an abort signal stops it). `buffer.js` and `zlib.js` are the Node modules the tools
-import (a buffer's base64 text, and `crc32` and `deflateSync`) - the page's import map names them. `auto` reports what it's doing - its step's key (`autoSteps`) and text - to the input and output functions'
-`status` function, if they have it.
+output functions there - files in memory, and the USGS's services and its elevation models by `fetch` - and
+`planRoad`, which runs a plan config with `autoPlan` and returns the road plan, its map image a data URL (a run of the
+same site keeps the plan's site data and the features that were added to it - its options are the run's - and an
+abort signal stops it). `buffer.js` is the Node module the tools import (a buffer's base64 text) - the page's import
+map names it. `auto` reports what it's doing - its step's key (`autoSteps`) and text - to the input and output
+functions' `status` function, if they have it.
 
 
 ## The site
 
 A road site model (a plan config - a JSON file, of any name) is a road's start and end points, as latitudes and
-longitudes, and its planning instructions - the plan keeps it (its `site` member), and a plan's design criteria and
+longitudes, its design criteria, and its marks - the plan keeps it (its `site` member), and a plan's design criteria and
 cost rates are its site's. An existing plan must be the site's - the same points and units - and `site` says so
 before it fetches anything. Run on a plan whose grid is the site's (the same margin and spacing, too), `site` keeps
 the plan's site data - its terrain, streams, roads, trails, and map - and only updates its title, labels, marks,
@@ -196,5 +183,5 @@ the unmapped draws that the road crosses - a draw that isn't a stream of the pla
 
 The descriptions' draft (`lib/draft.js`) has the facts the tools know: the site's points and criteria, the features
 that were added, and each option's length, grades, existing roads (and their grades as they're built), structures,
-earthwork, largest cost items, and largest cost differences from the least-cost option. A run adds what it did with
-the notes.
+earthwork, largest cost items, and largest cost differences from the least-cost option. It opens with the plan
+config's notes, and a run adds what it did with the plan config.

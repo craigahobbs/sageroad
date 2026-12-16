@@ -3,22 +3,33 @@
 
 import {cellContours, contourInterval, contourLevel, planMarkers, roadColor, roadFeatureColor, streamColor, terrainShade} from './draw.js';
 import {escapeHtml, px, round} from './format.js';
-import {planLatLong, planPoint} from './geo.js';
+import {latLongParse, planLatLong, planPoint} from './geo.js';
 import {planTopo, siteMarkFeatures, siteMarkNames, siteMarkPrefixes, validateSite} from './model.js';
 import {argsURL} from './args.js';
 
 
-// The marks' kinds - each one's plan config member, and its name
+// The marks' kinds - each one's plan config member, its name, its points' name, and its points' count (its least, and
+// what it says of points that aren't)
 const markKinds = {
-    'area': {'member': 'exclusions', 'name': 'Area to avoid'},
-    'road': {'member': 'roads', 'name': 'Existing road'},
-    'place': {'member': 'passThrough', 'name': 'Place to pass through'}
+    'area': {
+        'member': 'exclusions', 'name': 'Area to avoid', 'points': 'Its corners\' latitudes and longitudes - a line each', 'count': 3,
+        'countText': 'An area has three corners or more.'
+    },
+    'road': {
+        'member': 'roads', 'name': 'Existing road', 'points': 'Its points\' latitudes and longitudes - a line each', 'count': 2,
+        'countText': 'A road has two points or more.'
+    },
+    'place': {
+        'member': 'passThrough', 'name': 'Place to pass through', 'points': 'Its latitude and longitude', 'count': 1,
+        'countText': 'A place is one point.'
+    }
 };
 
 
 // The tools' hints - the select tool's, and each kind of mark's
 const toolHints = {
-    'select': 'Select a mark to rename or delete it, or drag its points. Drag the map to move it, and scroll to zoom.',
+    'select': 'Select a mark to rename or delete it, drag its points, or set their latitudes and longitudes. Drag the map to ' +
+        'move it, and scroll to zoom.',
     'area': 'Click the area\'s corners - double-click or press Enter to finish it, Backspace removes its last corner, and Escape ' +
         'cancels it.',
     'road': 'Click the road\'s points - double-click or press Enter to finish it, Backspace removes its last point, and Escape ' +
@@ -48,7 +59,7 @@ const zoomLimits = [0.5, 64];
 
 
 // The selection panel's text when no mark is selected
-const noSelectionHtml = '<p class="sageroad-map-hint">Select a mark to rename or delete it.</p>';
+const noSelectionHtml = '<p class="sageroad-map-hint">Select a mark to rename or delete it, or to set its points.</p>';
 
 
 // The map page - the loaded plan's site, and its config's marks. Its "Done" sets the loaded plan's config's marks. The
@@ -112,8 +123,8 @@ export class MapPage {
                 '<p class="sageroad-actions"><button type="button" id="sageroad-map-done" class="sageroad-button">Done</button>' +
                 `<a class="sageroad-button" href="${escapeHtml(argsURL(globals))}">Cancel</a></p></div>`,
             '<p>The plan config\'s marks - the areas the road must avoid, the existing roads that the USGS doesn\'t map (a track, a ' +
-                'driveway), and the places the road must pass through. A dashed mark is one a run found for the notes - edit it ' +
-                'to correct it. Run the plan again to engineer its road options with the marks.</p>',
+                'driveway), and the places the road must pass through. Run the plan again to engineer its road options with ' +
+                'the marks.</p>',
             '<p class="sageroad-actions sageroad-map-tools">' +
                 `<label>Backdrop: <select id="sageroad-map-backdrop">${backdropOptions.join('')}</select></label>` +
                 `${toolButtons.join('')}</p>`,
@@ -295,17 +306,16 @@ export class MapPage {
     renderMarks() {
         const elements = [];
         for (const [ixMark, mark] of this.marks.entries()) {
-            elements.push(markHtml(mark.kind, mark.points.map((point) => this.toScreen(point)), mark.name, mark.found !== null,
-                ixMark === this.selected));
+            elements.push(markHtml(mark.kind, mark.points.map((point) => this.toScreen(point)), mark.name, ixMark === this.selected));
         }
         if (this.drawing !== null && this.drawing.length > 0) {
-            elements.push(markHtml(this.tool, this.drawing.map((point) => this.toScreen(point)), null, false, true));
+            elements.push(markHtml(this.tool, this.drawing.map((point) => this.toScreen(point)), null, true));
         }
         this.app.document.getElementById('sageroad-map-marks').innerHTML = elements.join('');
     }
 
 
-    // Render the selected mark's panel - its kind, its name, how it was found, and its delete button
+    // Render the selected mark's panel - its kind, its name, its delete button, and its points' latitudes and longitudes
     renderSelection() {
         const {document} = this.app;
         const element = document.getElementById('sageroad-map-selection');
@@ -314,27 +324,20 @@ export class MapPage {
             element.innerHTML = noSelectionHtml;
             return;
         }
-        const {found} = mark;
-        let foundHtml = '';
-        if (found !== null) {
-            const how = (found.model ?? null) !== null ?
-                `The model "${found.model}" found it on the site's map${(found.why ?? '') !== '' ? ` - "${found.why}"` : ''}.` :
-                'Its coordinates are the notes\'.';
-            foundHtml = `<p id="sageroad-map-found">A run found it for the notes' place "${escapeHtml(found.place)}". ${escapeHtml(how)} ` +
-                'Edit it to correct it - it\'s yours then. If it\'s deleted, a run finds it again while the notes name it.</p>';
-        }
         element.innerHTML = [
             `<h2>${escapeHtml(markKinds[mark.kind].name)}</h2>`,
             '<p class="sageroad-actions"><label>Name: <input type="text" id="sageroad-map-name" ' +
                 `value="${escapeHtml(mark.name)}"></label>` +
                 '<button type="button" id="sageroad-map-delete" class="sageroad-button">Delete</button></p>',
-            foundHtml
+            `<p><label for="sageroad-map-points">${escapeHtml(markKinds[mark.kind].points)}:</label></p>`,
+            `<textarea id="sageroad-map-points" rows="${Math.max(2, mark.points.length)}" spellcheck="false">` +
+                `${escapeHtml(latLongsText(this.plan, mark))}</textarea>`,
+            '<p id="sageroad-map-points-status" class="sageroad-error"></p>'
         ].join('\n');
         document.getElementById('sageroad-map-name').addEventListener('input', (event) => {
             const name = event.target.value.trim();
             if (name !== '') {
                 this.editMark(this.selected, {name});
-                document.getElementById('sageroad-map-found')?.remove();
             }
         });
         document.getElementById('sageroad-map-delete').addEventListener('click', () => {
@@ -342,6 +345,29 @@ export class MapPage {
             this.placed = null;
             this.select(null);
         });
+        document.getElementById('sageroad-map-points').addEventListener('change', (event) => this.setPoints(event.target.value));
+    }
+
+
+    // Set the selected mark's points - "text" is their latitudes and longitudes, a line each. Points that aren't its
+    // kind's, or that aren't within the site, aren't set - the panel says why.
+    setPoints(text) {
+        const {plan, topo} = this;
+        const {count, countText} = markKinds[this.marks[this.selected].kind];
+        const latLongs = text.split('\n').filter((line) => line.trim() !== '').map((line) => latLongParse(line)?.map(Number) ?? null);
+        const points = latLongs.every((latLong) => latLong !== null && Math.abs(latLong[0]) <= 90 && Math.abs(latLong[1]) <= 180) ?
+            latLongs.map(([latitude, longitude]) => planPoint(plan, latitude, longitude)) : null;
+        let error = '';
+        if (points === null) {
+            error = 'A point is a latitude and a longitude ("46.16755, -119.16811").';
+        } else if (points.length < count || (count === 1 && points.length > 1)) {
+            error = countText;
+        } else if (!points.some(([x, y]) => x >= 0 && y >= 0 && x <= topo.width && y <= topo.height)) {
+            error = 'None of the points are within the site.';
+        } else {
+            this.editMark(this.selected, {points});
+        }
+        this.app.document.getElementById('sageroad-map-points-status').textContent = error;
     }
 
 
@@ -353,9 +379,9 @@ export class MapPage {
     }
 
 
-    // Edit a mark - it's the author's, then (it isn't found)
+    // Edit a mark - it isn't its plan config object, then
     editMark(ixMark, members) {
-        this.marks[ixMark] = {...this.marks[ixMark], ...members, 'found': null, 'source': null};
+        this.marks[ixMark] = {...this.marks[ixMark], ...members, 'source': null};
         this.renderMarks();
     }
 
@@ -412,9 +438,11 @@ export class MapPage {
             return;
         }
         if (drag.kind === 'point') {
+            // The selected mark's point is moved - its panel's points are the mark's
             const points = [...this.marks[drag.mark].points];
             points[drag.point] = this.toPlan(point);
             this.editMark(drag.mark, {points});
+            this.app.document.getElementById('sageroad-map-points').value = latLongsText(this.plan, this.marks[drag.mark]);
         } else {
             this.view = {
                 ...drag.view,
@@ -431,9 +459,6 @@ export class MapPage {
         const {drag} = this;
         this.drag = null;
         if (drag === null || drag.moved || drag.kind === 'point') {
-            if (drag?.kind === 'point' && drag.moved) {
-                this.app.document.getElementById('sageroad-map-found')?.remove();
-            }
             return;
         }
 
@@ -499,7 +524,7 @@ export class MapPage {
     // Finish the drawing - an area has three points or more, and a road two
     finishDrawing() {
         const {drawing, tool} = this;
-        if (drawing !== null && drawing.length >= (tool === 'area' ? 3 : 2)) {
+        if (drawing !== null && drawing.length >= markKinds[tool].count) {
             this.addMark(tool, drawing);
         }
     }
@@ -513,7 +538,7 @@ export class MapPage {
         while (names.has(`${prefix} ${number}`)) {
             number += 1;
         }
-        this.marks.push({kind, 'name': `${prefix} ${number}`, points, 'found': null, 'source': null});
+        this.marks.push({kind, 'name': `${prefix} ${number}`, points, 'source': null});
         this.drawing = null;
         this.select(this.marks.length - 1);
     }
@@ -541,8 +566,8 @@ export class MapPage {
 }
 
 
-// Get a plan config's marks, in the plan's coordinates - each one's "kind", "name", "points" ([x, y] arrays), "found"
-// (or null), and "source" (its plan config object - it's written as it was, unless it's edited)
+// Get a plan config's marks, in the plan's coordinates - each one's "kind", "name", "points" ([x, y] arrays), and
+// "source" (its plan config object - it's written as it was, unless it's edited)
 function siteMarks(plan, site) {
     const marks = [];
     for (const [kind, {member}] of Object.entries(markKinds)) {
@@ -553,7 +578,6 @@ function siteMarks(plan, site) {
                 kind,
                 'name': names[ixMark],
                 'points': points.map(({latitude, longitude}) => planPoint(plan, latitude, longitude)),
-                'found': source.found ?? null,
                 source
             });
         }
@@ -562,37 +586,46 @@ function siteMarks(plan, site) {
 }
 
 
+// Get a mark's points' latitudes and longitudes - its plan config object's, if it isn't edited
+function markLatLongs(plan, mark) {
+    if (mark.source !== null) {
+        return mark.kind === 'place' ? [mark.source] : mark.source.points;
+    }
+    return mark.points.map(([x, y]) => {
+        const [latitude, longitude] = planLatLong(plan, x, y);
+        return {'latitude': round(latitude, 7), 'longitude': round(longitude, 7)};
+    });
+}
+
+
+// Get a mark's points' text - their latitudes and longitudes, a line each
+function latLongsText(plan, mark) {
+    return markLatLongs(plan, mark).map(({latitude, longitude}) => `${latitude}, ${longitude}`).join('\n');
+}
+
+
 // Get a mark's plan config object - its source, if it isn't edited
 function configMark(plan, mark) {
     if (mark.source !== null) {
         return mark.source;
     }
-    const latLongs = mark.points.map(([x, y]) => {
-        const [latitude, longitude] = planLatLong(plan, x, y);
-        return {'latitude': round(latitude, 7), 'longitude': round(longitude, 7)};
-    });
+    const latLongs = markLatLongs(plan, mark);
     return mark.kind === 'place' ? {'name': mark.name, ...latLongs[0]} : {'name': mark.name, 'points': latLongs};
 }
 
 
-// Create a mark's SVG markup - "points" are its points, in the map's pixels. A found mark is dashed, and a selected
-// mark has its points' handles.
-function markHtml(kind, points, name, isFound, isSelected) {
+// Create a mark's SVG markup - "points" are its points, in the map's pixels. A selected mark has its points' handles.
+function markHtml(kind, points, name, isSelected) {
     const color = markColors[kind];
-    const pointsText = points.map(([x, y]) => `${px(x)},${px(y)}`).join(' ');
-    const dash = isFound ? ' stroke-dasharray="6 4"' : '';
+    const svgPoints = points.map(([x, y]) => `${px(x)},${px(y)}`).join(' ');
     const width = isSelected ? 3 : 2;
     const elements = [];
     if (kind === 'area' && points.length > 2) {
-        elements.push(
-            `<polygon points="${pointsText}" fill="${color}" fill-opacity="0.15" stroke="${color}" stroke-width="${width}"${dash}/>`
-        );
+        elements.push(`<polygon points="${svgPoints}" fill="${color}" fill-opacity="0.15" stroke="${color}" stroke-width="${width}"/>`);
     } else if (kind !== 'place') {
-        elements.push(`<polyline points="${pointsText}" fill="none" stroke="${color}" stroke-width="${width + 1}"${dash}/>`);
+        elements.push(`<polyline points="${svgPoints}" fill="none" stroke="${color}" stroke-width="${width + 1}"/>`);
     } else {
-        elements.push(
-            `<circle cx="${px(points[0][0])}" cy="${px(points[0][1])}" r="7" fill="${color}" stroke="white" stroke-width="2"${dash}/>`
-        );
+        elements.push(`<circle cx="${px(points[0][0])}" cy="${px(points[0][1])}" r="7" fill="${color}" stroke="white" stroke-width="2"/>`);
     }
     if (isSelected && kind !== 'place') {
         for (const [x, y] of points) {

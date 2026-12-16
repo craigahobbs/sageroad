@@ -37,7 +37,8 @@ function siteComplete() {
                 ]
             }
         ],
-        'criteria': {'maxGrade': 10, 'minRadius': 15},
+        'ruleOut': ['Mill Rd'],
+        'criteria': {'maxGrade': 10, 'minRadius': 15, 'bridgeFill': 3},
         'costRates': {'gravel': 22},
         'margin': 200,
         'spacing': 2
@@ -96,6 +97,14 @@ test('validateSite, invalid sites', () => {
         'Invalid value ... (type "object") for member "exclusions.0.points", expected type "array" [len > 2]'
     );
 
+    // The existing roads that are ruled out are their names
+    const noName = siteComplete();
+    noName.ruleOut = ['Mill Rd', ''];
+    assert.deepEqual(
+        validateSite(noName),
+        {'error': 'Invalid value "" (type "string") for member "ruleOut.1", expected type "string" [len > 0]'}
+    );
+
     // The design criteria and cost rates are the road plan model's
     const badCriteria = siteComplete();
     badCriteria.criteria.maxGrade = 0;
@@ -124,8 +133,8 @@ test('sageRoadTypes, the road site model', () => {
     assert.deepEqual(
         sageRoadTypes.RoadSite.struct.members.map((member) => `${member.name}${member.optional ? '?' : ''}`),
         [
-            'title', 'units', 'start', 'end', 'notes?', 'exclusions?', 'roads?', 'passThrough?', 'criteria?', 'costRates?', 'margin?',
-            'spacing?'
+            'title', 'units', 'start', 'end', 'notes?', 'exclusions?', 'roads?', 'ruleOut?', 'passThrough?', 'criteria?', 'costRates?',
+            'margin?', 'spacing?'
         ]
     );
 });

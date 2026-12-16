@@ -2,7 +2,6 @@ import {FakeIndexedDB, fakeBrowser, fire, flush, startApp} from './appHelpers.js
 import {SageRoadApp} from '../lib/app.js';
 import assert from 'node:assert/strict';
 import {fixturePlan} from './fixture.js';
-import {ollamaMissingHtml} from '../lib/modelsPage.js';
 import test from 'node:test';
 import {titleFileName} from '../lib/homePage.js';
 
@@ -21,9 +20,9 @@ const storage = {'sageRoadCellCost': '1'};
 function homeHtml(recentHtml = '', docURL = '#var.vDoc=true', loadedHtml = '', errorText = '') {
     return [
         '<h1>SageRoad</h1>',
-        '<p>SageRoad engineers low-volume roads on USGS lidar terrain. A plan is a road\'s start and end points, and its planning ' +
-            'notes - running it engineers its road options on the site\'s terrain, and costs them. A plan\'s road options are ' +
-            'viewed in a report, with 3D views.</p>',
+        '<p>SageRoad engineers low-volume roads on USGS lidar terrain. A plan is a road\'s start and end points, its design ' +
+            'criteria, and the marks on its map - running it engineers its road options on the site\'s terrain, and costs them. A ' +
+            'plan\'s road options are viewed in a report, with 3D views.</p>',
         '<div class="sageroad-open">',
         '<p class="sageroad-actions"><button type="button" id="sageroad-open" class="sageroad-button">Open Plan</button>' +
             '<button type="button" id="sageroad-new" class="sageroad-button">New Plan</button>' +
@@ -159,12 +158,6 @@ test('the home page with an example road plan', async (context) => {
 });
 
 
-// Ollama's models' URL, and its response
-const modelsURL = 'http://127.0.0.1:11434/api/tags';
-const modelsText = JSON.stringify({'models': [{'name': 'qwen:27b'}, {'name': 5}, {'name': 'a<b'}]});
-const showURL = 'http://127.0.0.1:11434/api/show';
-
-
 // A plan config, and a loaded plan of it (in local storage) - opened from a file, without road options
 const siteConfig = {
     'title': 'Hill Road',
@@ -175,6 +168,7 @@ const siteConfig = {
     'exclusions': [{'points': [
         {'latitude': 46.1, 'longitude': -119.1}, {'latitude': 46.2, 'longitude': -119.1}, {'latitude': 46.2, 'longitude': -119.2}
     ]}],
+    'ruleOut': ['Mill Rd', 'A <private> road'],
     'criteria': {'maxGrade': 10, 'minRadius': 15},
     'costRates': {'gravel': 12}
 };
@@ -187,9 +181,9 @@ const sitePlan = {...fixturePlan(), 'site': siteConfig};
 
 // The planning tools' steps
 const toolSteps = [
-    {'key': 'site', 'text': 'Build the site', 'isModel': false},
-    {'key': 'notes', 'text': 'Read the notes', 'isModel': true},
-    {'key': 'options', 'text': 'Engineer the road options', 'isModel': false}
+    {'key': 'site', 'text': 'Build the site'},
+    {'key': 'options', 'text': 'Engineer the road options'},
+    {'key': 'describe', 'text': 'Describe the plan'}
 ];
 
 
@@ -201,10 +195,9 @@ async function startToolsApp(browser, results = []) {
     app.importPlan = () => Promise.resolve({
         'autoSteps': toolSteps,
         'siteDefaults': (site) => ({'margin': Math.round(site.end.latitude * 1000), 'spacing': 5}),
-        'ollamaHostDefault': 'http://127.0.0.1:11434',
-        'planRoad': async (window, {site, plan}, {model, status, files, signal, fetch}) => {
+        'planRoad': async (window, {site, plan}, {status, files, signal, fetch}) => {
             calls.push({
-                'isWindow': window === browser.window, site, plan, model, 'isFiles': files === app.runFiles,
+                'isWindow': window === browser.window, site, plan, 'isFiles': files === app.runFiles,
                 'isSignal': signal instanceof browser.window.AbortSignal
             });
             Object.defineProperty(calls.at(-1), 'fetch', {'value': fetch});
@@ -271,7 +264,7 @@ test('titleFileName', () => {
 
 test('the loaded plan', async (context) => {
     // A loaded plan without road options - its config's site, notes, and criteria, and it's run to engineer them
-    const browser = loadedBrowser(context, loadedConfig, {'files': {[modelsURL]: modelsText}});
+    const browser = loadedBrowser(context, loadedConfig);
     const {app} = await startToolsApp(browser);
     assert.deepEqual(app.loaded, loadedConfig);
     const element = loadedElement(browser);
@@ -283,22 +276,18 @@ test('the loaded plan', async (context) => {
         '<strong>Site:</strong> Road end (46.10000, -119.20000) to End (46.20000, -119.10000) - 13,527 m apart.',
         '<strong>Notes:</strong>',
         '<strong>Design criteria:</strong> max grade 10, min radius 15. <strong>Cost rates:</strong> gravel 12. ' +
-            '<strong>Exclusion areas:</strong> 1.'
+            '<strong>Exclusion areas:</strong> 1. <strong>Roads ruled out:</strong> Mill Rd, A &lt;private&gt; road.'
     ]);
     assert.deepEqual([...element.querySelectorAll('li')].map((item) => item.innerHTML), ['Stay off the barn.', 'A &lt;gravel&gt; road.']);
-    assert.deepEqual(loadedActions(browser), [
-        'View Plan (disabled)', 'Edit Plan', 'Edit Map (disabled)', 'Download', 'Close', 'Run Plan', 'Ollama Models'
-    ]);
-    const modelOptions = [...browser.document.getElementById('sageroad-run-model').options];
-    assert.deepEqual(modelOptions.map(({value, textContent}) => [value, textContent]), [
-        ['', 'No model - the notes aren\'t read'], ['a<b', 'a<b'], ['qwen:27b', 'qwen:27b']
-    ]);
+    assert.deepEqual(loadedActions(browser), ['View Plan (disabled)', 'Edit Plan', 'Edit Map (disabled)', 'Download', 'Close', 'Run Plan']);
     assert.equal(browser.document.getElementById('sageroad-run-progress').hidden, true);
-    assert.deepEqual(browser.fetches, [modelsURL, showURL, showURL]);
+    assert.deepEqual(browser.fetches, []);
 
-    // A new plan, without notes, criteria, or exclusions - in feet - that isn't saved
-    const {notes, exclusions, criteria, costRates, ...plain} = siteConfig;
-    assert.deepEqual([notes.length, exclusions.length, 'maxGrade' in criteria, 'gravel' in costRates], [2, 1, true, true]);
+    // A new plan, without notes, criteria, exclusions, or roads ruled out - in feet - that isn't saved
+    const {notes, exclusions, ruleOut, criteria, costRates, ...plain} = siteConfig;
+    assert.deepEqual(
+        [notes.length, exclusions.length, ruleOut.length, 'maxGrade' in criteria, 'gravel' in costRates], [2, 1, 2, true, true]
+    );
     const plainBrowser = loadedBrowser(context, {...loadedConfig, 'name': null, 'site': {...plain, 'units': 'feet'}, 'saved': false});
     await startToolsApp(plainBrowser);
     assert.equal(loadedElement(plainBrowser).querySelector('.sageroad-loaded-kind').innerHTML,
@@ -306,23 +295,19 @@ test('the loaded plan', async (context) => {
     assert.ok(loadedElement(plainBrowser).innerHTML.includes(
         '<p><strong>Site:</strong> Road end (46.10000, -119.20000) to End (46.20000, -119.10000) - 44,380 ft apart.</p>'
     ));
+    assert.deepEqual([...loadedElement(plainBrowser).querySelectorAll('strong')].map((strong) => strong.textContent), ['Site:']);
 });
 
 
 test('running a plan', async (context) => {
-    // Run the plan with a model - the run's steps, status, and time are shown as it goes
-    const browser = loadedBrowser(context, loadedConfig, {'files': {[modelsURL]: modelsText}});
+    // Run the plan - the run's steps, status, and time are shown as it goes
+    const browser = loadedBrowser(context, loadedConfig);
     const {document, indexedDB} = browser;
     const finish = Promise.withResolvers();
     const {app, calls} = await startToolsApp(browser, [() => finish.promise]);
-    const select = document.getElementById('sageroad-run-model');
-    select.value = 'qwen:27b';
-    fire(browser, select, 'change');
-    assert.equal(browser.window.localStorage.getItem('sageRoadModel'), '"qwen:27b"');
     click(browser, 'sageroad-run');
     assert.equal(document.getElementById('sageroad-run'), null);
     assert.equal(document.getElementById('sageroad-stop').disabled, false);
-    assert.equal(select.disabled, true);
     assert.deepEqual(loadedActions(browser), [
         'View Plan (disabled)', 'Edit Plan (disabled)', 'Edit Map (disabled)', 'Download (disabled)',
         'Close (disabled)', 'Stop'
@@ -335,18 +320,18 @@ test('running a plan', async (context) => {
     assert.equal(document.getElementById('sageroad-run-status').textContent, 'Running - step 1 of 3');
     assert.deepEqual(steps(), [
         ['sageroad-step-current', '1. Build the siteCreating the <site>…'],
-        ['sageroad-step-pending', '2. Read the notes'],
-        ['sageroad-step-pending', '3. Engineer the road options']
+        ['sageroad-step-pending', '2. Engineer the road options'],
+        ['sageroad-step-pending', '3. Describe the plan']
     ]);
 
     // The run's next step, and a second passes
     browser.clock.runTimeout();
     await flush();
-    assert.equal(document.getElementById('sageroad-run-status').textContent, 'Running - step 3 of 3');
+    assert.equal(document.getElementById('sageroad-run-status').textContent, 'Running - step 2 of 3');
     assert.deepEqual(steps(), [
         ['sageroad-step-done', '1. Build the site'],
-        ['sageroad-step-done', '2. Read the notes'],
-        ['sageroad-step-current', '3. Engineer the road optionsEngineering the options…']
+        ['sageroad-step-current', '2. Engineer the road optionsEngineering the options…'],
+        ['sageroad-step-pending', '3. Describe the plan']
     ]);
     browser.clock.runTimeout();
     await flush();
@@ -355,42 +340,29 @@ test('running a plan', async (context) => {
 
     // The run is done, after a minute and 11 seconds - its result and its report stay
     browser.clock.time += 70000;
-    const runSite = {...siteConfig, 'passThrough': [{'name': 'Barn', 'latitude': 46.15, 'longitude': -119.15, 'found': {'place': 'Barn'}}]};
+    const runSite = {...siteConfig, 'margin': 420};
     finish.resolve({'code': 0, 'lines': ['Grid: 10 x 10', 'Wrote plan.json'], 'plan': {...sitePlan, 'site': runSite}});
     await runDone(browser);
     browser.clock.runTimeout();
     assert.equal(browser.clock.timeouts.size, 0);
-    assert.deepEqual(calls, [{
-        'isWindow': true, 'site': siteConfig, 'plan': null, 'model': 'qwen:27b', 'isFiles': true, 'isSignal': true
-    }]);
+    assert.deepEqual(calls, [{'isWindow': true, 'site': siteConfig, 'plan': null, 'isFiles': true, 'isSignal': true}]);
     assert.equal(document.getElementById('sageroad-run-status').textContent, 'The plan ran in 1:11 - its road options are engineered.');
     assert.equal(document.querySelector('.sageroad-run-icon').className, 'sageroad-run-icon sageroad-run-done');
     assert.equal(document.getElementById('sageroad-run-log').textContent, 'Grid: 10 x 10\nWrote plan.json');
     assert.equal(document.getElementById('sageroad-run-report').open, false);
 
     // The plan's road options are the loaded plan's - they're kept in the database - and the plan isn't saved. Its config
-    // is the run's - the places it found are its marks.
+    // is the run's - its margin is the run's larger one.
     assert.deepEqual(app.loaded, {'name': 'hill.json', 'file': 'hill.json', 'site': runSite, 'changed': false, 'saved': false});
     assert.deepEqual(indexedDB.records('files').map(({name, type}) => [name, type]), [['hill.json', 'application/json']]);
     const element = loadedElement(browser);
-    assert.ok(element.innerHTML.includes(
-        '<strong>Exclusion areas:</strong> 1. <strong>Places to pass through:</strong> 1.'
-    ));
     assert.equal(element.querySelector('h2').textContent, 'Hill Road');
     assert.equal(
         element.querySelector('.sageroad-loaded-kind').innerHTML, '<code>hill.json</code> <span class="sageroad-unsaved">Not saved</span>'
     );
     assert.deepEqual(loadedActions(browser), [
-        'View Plan', 'Edit Plan', 'Edit Map (disabled)', 'Download', 'Close', 'Run Plan', 'Clear Road Options', 'Ollama Models'
+        'View Plan', 'Edit Plan', 'Edit Map (disabled)', 'Download', 'Close', 'Run Plan', 'Clear Road Options'
     ]);
-
-    // The last model chosen is the model - and no model, once it's chosen
-    await flushUntil(() => document.getElementById('sageroad-run-model').options.length === 3);
-    const runSelect = document.getElementById('sageroad-run-model');
-    assert.equal(runSelect.value, 'qwen:27b');
-    runSelect.value = '';
-    fire(browser, runSelect, 'change');
-    assert.equal(browser.window.localStorage.getItem('sageRoadModel'), 'null');
     assert.deepEqual(['sageroad-open', 'sageroad-new'].map((id) => document.getElementById(id).disabled), [false, false]);
     await flushUntil(() => document.querySelector('#sageroad-recent li') !== null);
     assert.equal(document.querySelector('#sageroad-recent li').textContent, 'hill.json (the loaded plan)');
@@ -411,11 +383,10 @@ test('running a plan that fails', async (context) => {
         () => Promise.reject(new Error('Failed to fetch'))
     ];
     const {app, calls} = await startToolsApp(browser, results);
-    assert.equal(document.getElementById('sageroad-run-model').options.length, 1);
     for (const logText of ['error: no road within the 11% grade limit', 'error: Failed to fetch']) {
         click(browser, 'sageroad-run');
         assert.deepEqual([...document.querySelectorAll('#sageroad-run-steps li')].map((item) => item.textContent), [
-            '1. Build the site', '2. Engineer the road options'
+            '1. Build the site', '2. Engineer the road options', '3. Describe the plan'
         ]);
         await runTimeouts(browser);
         await runDone(browser);
@@ -425,7 +396,7 @@ test('running a plan that fails', async (context) => {
         assert.equal(document.getElementById('sageroad-run-report').open, true);
         await flushUntil(() => !document.getElementById('sageroad-run').disabled);
     }
-    assert.deepEqual(calls.map(({model}) => model), [null, null]);
+    assert.equal(calls.length, 2);
     assert.deepEqual(app.loaded, loadedConfig);
 });
 
@@ -458,7 +429,7 @@ test('stopping a plan\'s run', async (context) => {
 
 
 test('running a plan without the planning tools', async (context) => {
-    // The page isn't the SageRoad application's - it has no planning tools, so a plan isn't run, and Ollama isn't asked
+    // The page isn't the SageRoad application's - it has no planning tools, so a plan isn't run
     const browser = loadedBrowser(context, loadedConfig);
     const app = new SageRoadApp(browser.window);
     app.importPlan = () => Promise.reject(new Error('Failed to fetch dynamically imported module'));
@@ -475,11 +446,9 @@ test('running a plan without the planning tools', async (context) => {
 test('the planning tools', async (context) => {
     // The application's planning tools are the project's - they run a plan in a browser
     const tools = await new SageRoadApp(fakeBrowser(context).window).importPlan();
-    assert.deepEqual([typeof tools.planRoad, typeof tools.siteDefaults, tools.ollamaHostDefault], [
-        'function', 'function', 'http://127.0.0.1:11434'
-    ]);
-    const stepTypes = tools.autoSteps.map(({key, text, isModel}) => [typeof key, typeof text, typeof isModel].join());
-    assert.deepEqual([...new Set(stepTypes)], ['string,string,boolean']);
+    assert.deepEqual([typeof tools.planRoad, typeof tools.siteDefaults], ['function', 'function']);
+    assert.deepEqual(tools.autoSteps.map(({key}) => key), ['site', 'options', 'describe']);
+    assert.deepEqual([...new Set(tools.autoSteps.map(({text}) => typeof text))], ['string']);
 });
 
 
@@ -634,56 +603,6 @@ test('editing a plan\'s config, and running it again', async (context) => {
 });
 
 
-test('the run\'s model messages', async (context) => {
-    // The run's model message - null if it's hidden
-    const message = (browser) => {
-        const element = browser.document.getElementById('sageroad-model-message');
-        return element.hidden ? null : element.innerHTML;
-    };
-
-    // Ollama isn't running - the plan's notes can't be read
-    const noOllama = loadedBrowser(context, loadedConfig, {'files': {[modelsURL]: null}});
-    await startToolsApp(noOllama);
-    assert.equal(message(noOllama), ollamaMissingHtml('a model can\'t read the plan\'s notes'));
-    assert.equal(noOllama.document.getElementById('sageroad-run-model').options.length, 1);
-    assert.equal(noOllama.document.getElementById('sageroad-models').getAttribute('href'), '#var.vModels=true');
-
-    // Ollama has no models that answer questions - its speech model isn't one
-    const speechText = JSON.stringify({'models': [{'name': 'phonon:latest', 'capabilities': ['speech']}]});
-    const noModels = loadedBrowser(context, loadedConfig, {'files': {[modelsURL]: speechText}});
-    await startToolsApp(noModels);
-    assert.equal(message(noModels), 'Ollama has no models that answer questions, so the plan\'s notes can\'t be read - ' +
-        '<a href="#var.vDownload=true">download a model</a> that reads images.');
-    assert.equal(noModels.document.getElementById('sageroad-run-model').options.length, 1);
-
-    // No model is chosen, and a model that doesn't read images is chosen - and one that does
-    const files = {
-        [modelsURL]: modelsText,
-        [showURL]: ({body}) => JSON.stringify({
-            'capabilities': JSON.parse(body).model === 'qwen:27b' ? ['completion', 'vision'] : ['completion']
-        })
-    };
-    const browser = loadedBrowser(context, loadedConfig, {files});
-    await startToolsApp(browser);
-    assert.equal(message(browser), 'No model is chosen - the plan\'s notes won\'t be read.');
-    const select = browser.document.getElementById('sageroad-run-model');
-    select.value = 'a<b';
-    fire(browser, select, 'change');
-    assert.equal(message(browser), 'The model "a&lt;b" doesn\'t read images - it reads the notes, but it can\'t find their places ' +
-        'on the site\'s map.');
-    select.value = 'qwen:27b';
-    fire(browser, select, 'change');
-    assert.equal(message(browser), null);
-
-    // A plan without notes doesn't need a model
-    const {notes, ...noNotes} = siteConfig;
-    assert.equal(notes.length, 2);
-    const noNotesBrowser = loadedBrowser(context, {...loadedConfig, 'site': noNotes}, {files});
-    await startToolsApp(noNotesBrowser);
-    assert.equal(message(noNotesBrowser), null);
-});
-
-
 test('clearing a plan\'s road options, and closing it', async (context) => {
     // Clear the road options - the plan keeps its site's data, so a run doesn't fetch it again
     const {browser, app, calls} = await startRunApp(context, {'results': [{'code': 0, 'lines': ['Wrote plan.json'], 'plan': sitePlan}]});
@@ -694,9 +613,7 @@ test('clearing a plan\'s road options, and closing it', async (context) => {
     assert.deepEqual(app.loaded, {...loadedConfig, 'file': 'hill.json', 'saved': false});
     assert.ok(loadedElement(browser).textContent.includes('The plan has no road options - run the plan to engineer them. Its ' +
         'site\'s data (its terrain, streams, roads, and map) is kept, so a run doesn\'t fetch it from the USGS again.'));
-    assert.deepEqual(loadedActions(browser), [
-        'View Plan (disabled)', 'Edit Plan', 'Edit Map (disabled)', 'Download', 'Close', 'Run Plan', 'Ollama Models'
-    ]);
+    assert.deepEqual(loadedActions(browser), ['View Plan (disabled)', 'Edit Plan', 'Edit Map (disabled)', 'Download', 'Close', 'Run Plan']);
     assert.equal(document.getElementById('sageroad-run-progress').hidden, true);
     const cleared = JSON.parse(await browser.indexedDB.records('files').find(({name}) => name === 'hill.json').blob.text());
     assert.deepEqual([cleared.options, 'description' in cleared, cleared.topography.spacing], [[], false, sitePlan.topography.spacing]);
@@ -901,19 +818,17 @@ test('the loaded plan, kept in local storage', async (context) => {
 
 
 test('the home page, left while its loaded plan is drawn or run', async (context) => {
-    // The page is left before the planning tools are imported, before Ollama answers, and while the plan runs - the
-    // run goes on, but the page isn't drawn
+    // The page is left before the planning tools are imported, and while the plan runs - the run goes on, but the page
+    // isn't drawn
     const tools = Promise.withResolvers();
-    const models = Promise.withResolvers();
     const run = Promise.withResolvers();
     const hooks = {};
-    const files = {...fixtureFiles, [modelsURL]: models.promise};
-    for (const step of ['tools', 'models', 'run']) {
+    const files = fixtureFiles;
+    for (const step of ['tools', 'run']) {
         const browser = loadedBrowser(context, loadedConfig, {files});
         const app = new SageRoadApp(browser.window);
         app.importPlan = () => (step === 'tools' ? tools.promise : Promise.resolve({
             'autoSteps': toolSteps,
-            'ollamaHostDefault': 'http://127.0.0.1:11434',
             'planRoad': (window, road, {status}) => {
                 Object.assign(hooks, {status});
                 return run.promise;
@@ -922,8 +837,6 @@ test('the home page, left while its loaded plan is drawn or run', async (context
         app.start();
         await flush();
         if (step === 'run') {
-            models.resolve(modelsText);
-            await flush();
             click(browser, 'sageroad-run');
             await flush();
         }
@@ -933,8 +846,6 @@ test('the home page, left while its loaded plan is drawn or run', async (context
         const html = browser.main.innerHTML;
         if (step === 'tools') {
             tools.reject(new Error('Failed to fetch dynamically imported module'));
-        } else if (step === 'models') {
-            models.resolve(modelsText);
         } else {
             assert.equal(hooks.status('Engineering the options', 'options'), null);
             await runTimeouts(browser);
@@ -954,7 +865,7 @@ test('the home page, left while its loaded plan is drawn or run', async (context
     const browser = loadedBrowser(context, loadedConfig, {files});
     const app = new SageRoadApp(browser.window);
     app.importPlan = () => Promise.resolve({
-        'autoSteps': toolSteps, 'ollamaHostDefault': 'http://127.0.0.1:11434', 'planRoad': () => other.promise
+        'autoSteps': toolSteps, 'planRoad': () => other.promise
     });
     app.start();
     await flushUntil(() => browser.document.getElementById('sageroad-run')?.disabled === false);

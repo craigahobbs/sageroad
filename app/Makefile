@@ -50,7 +50,7 @@ clean:
 # package's environment's commands (its tests, say): the pre-commit gate keeps it the sources'.
 #
 # A plan is made in a worker (plan/lib/browser/worker.js), and a worker has no import map - so the staged modules import
-# the planning tools' Node modules, the viewer's modules, and the schema-markdown package by their staged paths (the
+# the planning tools' Node module, the viewer's modules, and the schema-markdown package by their staged paths (the
 # paths the page's import map resolves them to).
 .PHONY: static
 $(DEFAULT_VENV_BUILD): | static
@@ -62,8 +62,7 @@ static:
 	cp -R $(PLAN)/lib $(STATIC)/plan/
 	rm $(STATIC)/plan/lib/cli.js
 	$(call STATIC_IMPORTS, $(STATIC)/lib/*.js, -e "s|from 'schema-markdown/|from '../schema-markdown/|")
-	$(call STATIC_IMPORTS, $(STATIC)/plan/lib/*.js, -e "s|from 'node:buffer'|from './browser/buffer.js'|" \
-		-e "s|from 'node:zlib'|from './browser/zlib.js'|" -e "s|from '../../viewer/lib/|from '../../lib/|")
+	$(call STATIC_IMPORTS, $(STATIC)/plan/lib/*.js, -e "s|from '../../viewer/lib/|from '../../lib/|")
 	$(call STATIC_IMPORTS, $(STATIC)/plan/lib/browser/*.js, -e "s|from 'node:buffer'|from './buffer.js'|" \
 		-e "s|from '../../../viewer/lib/|from '../../../lib/|")
 

@@ -240,19 +240,6 @@ button.sageroad-button:disabled {
 }
 
 
-/* The Ollama model pages - the models' tables, and the filters of the models to download */
-table.sageroad-models .sageroad-number {
-    text-align: right;
-}
-.sageroad-model-actions {
-    display: flex;
-    gap: 0.8em;
-}
-.sageroad-filters {
-    line-height: 1.8;
-}
-
-
 /* The recent files - each can be removed */
 .sageroad-recent li p {
     display: flex;
@@ -379,11 +366,6 @@ button.sageroad-link {
     padding: 0;
     cursor: pointer;
     text-decoration: underline;
-}
-#sageroad-run-model {
-    font: inherit;
-    padding: 0.2em 0.4em;
-    max-width: 100%;
 }
 #sageroad-run-message:empty, #sageroad-save-status:empty, #sageroad-open-status:empty, #sageroad-edit-status:empty {
     display: none;
@@ -566,6 +548,11 @@ body.sageroad-map-window {
 }
 .sageroad-map-selection input[type="text"] {
     width: 11em;
+}
+.sageroad-map-selection textarea {
+    box-sizing: border-box;
+    width: 100%;
+    font: 0.9em monospace;
 }
 @media (max-width: 45em) {
     .sageroad-map-page > .sageroad-map-main {

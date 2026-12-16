@@ -107,7 +107,7 @@ export function lineRuns(x, y, stations) {
 
 
 // Set a plan's description, and its options' - their draft (draftDescriptions). The descriptions are Markdown, and a "~"
-// of a name or of a model's words isn't its strikethrough.
+// of a name or of the notes' words isn't its strikethrough.
 export function describePlan(plan, topo, additions = {}) {
     const escape = (lines) => lines.map((line) => line.replaceAll('~', '\\~'));
     const descriptions = draftDescriptions(plan, topo, additions);
@@ -121,10 +121,10 @@ export function describePlan(plan, topo, additions = {}) {
 
 
 // Create the draft of a plan's descriptions - the plan's ("plan") and each of its options' ("options"), as Markdown
-// lines. "topo" is the plan's topography (planTopo), and "additions" are what a planning process adds to the plan's
-// facts: the road's "purpose" (a paragraph, or null), its "featureNotes" (a line for each feature it added), its
-// "optionNotes" (sentences about its options), and its "limitations" (sentences).
-export function draftDescriptions(plan, topo, {purpose = null, featureNotes = [], optionNotes = [], limitations = []} = {}) {
+// lines. The plan's description opens with its plan config's notes - a paragraph each. "topo" is the plan's topography
+// (planTopo), and "additions" are what a planning process adds to the plan's facts: its "featureNotes" (a line for each
+// feature it added), its "optionNotes" (sentences about its options), and its "limitations" (sentences).
+export function draftDescriptions(plan, topo, {featureNotes = [], optionNotes = [], limitations = []} = {}) {
     const {units} = plan;
     const criteria = planCriteria(plan);
     const lengthText = (value, digits = 0) => `${number(value, digits)} ${units}`;
@@ -138,15 +138,17 @@ export function draftDescriptions(plan, topo, {purpose = null, featureNotes = []
     const climb = groundElevation(topo, plan.end.x, plan.end.y) - groundElevation(topo, plan.start.x, plan.start.y);
     const distance = Math.hypot(plan.end.x - plan.start.x, plan.end.y - plan.start.y);
     const straightGrade = Math.abs(climb) / Math.max(distance, 1e-9) * 100;
+    const bridgeText = criteria.bridgeFill !== null ?
+        `, a bridge for a stream crossing's fill deeper than ${lengthText(criteria.bridgeFill)}` : '';
     const lines = [
-        ...(purpose !== null ? [purpose, ''] : []),
+        ...(plan.site?.notes ?? []).flatMap((note) => [note, '']),
         `**The site.** From ${pointText(plan.start, 'start')} to ${pointText(plan.end, 'end')}. The straight line between them ` +
             `${climb < 0 ? 'descends' : 'climbs'} ${lengthText(Math.abs(climb))} in ${lengthText(distance)} (${gradeText(straightGrade)})` +
             `${straightGrade > criteria.maxGrade ? ' - steeper than the maximum grade, so a road is longer than the straight line' : ''}.`,
         '',
         `**Design criteria.** Maximum grade ${gradeText(criteria.maxGrade)}, minimum curve radius ${lengthText(criteria.minRadius)}, ` +
             `maximum retaining wall height ${lengthText(criteria.maxWallHeight)}, maximum cut or fill slope height ` +
-            `${lengthText(criteria.maxSlopeHeight)}.`
+            `${lengthText(criteria.maxSlopeHeight)}${bridgeText}.`
     ];
 
     // The features that were added to the site, and its places to pass through

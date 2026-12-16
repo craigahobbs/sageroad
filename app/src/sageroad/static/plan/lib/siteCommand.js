@@ -330,7 +330,7 @@ const contourIntervals = {'feet': [1, 2, 5, 10, 20, 40, 100, 200], 'meters': [0.
 
 
 // Choose a topography's contour interval for its elevation range - about 40 contours, at most
-export function rangeContourInterval(range, units) {
+function rangeContourInterval(range, units) {
     const intervals = contourIntervals[units];
     return intervals.find((interval) => range / interval <= 40) ?? intervals.at(-1);
 }

@@ -17,7 +17,7 @@ function writeFile(path, data) {
 }
 
 
-// The command line's input and output functions - it doesn't ask a model (the SageRoad application does)
+// The command line's input and output functions
 process.exitCode = await cliMain(process.argv.slice(2), {
     'readFile': (path) => readFileSync(path, 'utf-8'),
     'readBytes': (path) => readFileSync(path),
@@ -26,7 +26,6 @@ process.exitCode = await cliMain(process.argv.slice(2), {
     'write': (text) => process.stdout.write(text),
     'getJson': (url) => fetchJson(fetch, sleep, url),
     'getBytes': (url) => fetchBytes(fetch, sleep, url),
-    'ask': () => Promise.reject(new Error('The command line doesn\'t ask a model - run the plan in the SageRoad application')),
     sleep,
     'openImage': (url) => openElevationImage(fetch, url)
 });

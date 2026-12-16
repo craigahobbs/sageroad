@@ -36,21 +36,18 @@ make run FILE=<plan.json>    # view a plan in the browser
   `Math.round(x * 10 ** d) / 10 ** d` - the drawings and the command line's output depend on them.
 - `index.html` preloads every application module (a unit test checks the list) - add a `modulepreload` link with a new
   module. Its import map resolves the `schema-markdown` package, which `make app` stages next to `lib/` - and, for the
-  SageRoad application (`../app/`), the planning tools' Node modules and their imports of the viewer's modules. The home
+  SageRoad application (`../app/`), the planning tools' Node module and their imports of the viewer's modules. The home
   page (`homePage.js`) opens a plan or makes a new one (`EditPage` - the plan config's form), and shows the loaded
   plan (`SageRoadApp.loaded` - its config, and its road options): it runs the plan with the planning tools, which it
   imports (`importPlan` - the project's web site doesn't have them), clears its road options, and saves it to a file
   or closes it. The plan config's form is made from the road site model's types (`form.js`), so don't hand-write a
   member's control. The loaded plan's map (`mapPage.js`, `#var.vMap=true`) draws its config's marks - in latitudes
-  and longitudes (`geo.js`'s `planPoint` and `planLatLong`), and a mark that's edited isn't found (its `found` member
-  is dropped). The report and the 3D explorer are `viewPages.js`'s. The home page links to an example plan if the
+  and longitudes (`geo.js`'s `planPoint` and `planLatLong`): a selected mark's points are dragged, or set by their
+  latitudes and longitudes (its panel's text, a line each), and a mark that isn't edited is written as it was. A mark's
+  `found` member is an earlier SageRoad's (a model found the mark for the notes) - the model keeps it so old plans
+  load, and nothing uses it. The report and the 3D explorer are `viewPages.js`'s. The home page links to an example plan if the
   page's `sageroad` element has a `data-example` attribute (the plan's URL) - the project's web site adds it (the
   top-level makefile's `site`).
-- Ollama's model pages (`modelsPage.js` - `#var.vModels=true`, its models, and `#var.vDownload=true`, the models to
-  download) ask Ollama itself, on this computer (`models.js` - its host is the planning tools', too). A model's download
-  is the application's (`SageRoadApp.downloadModel` - its progress is the page's `downloadsChanged`), so it goes on while
-  another page is shown, but not if the page is closed or reloaded. The run's model list has only the models that answer
-  questions (their capabilities have "completion"), and says why a plan's notes can't be read, or won't be.
 - simple-esm-lint's `id-length` rule is off (`LINT_ARGS` in the makefile) for the coordinate names `x`, `y`, and `z` -
   other names are two characters or longer.
 - Optimizations must leave the output byte-identical - compare `tools/render.js` output (the report and `--explore`)

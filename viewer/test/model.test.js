@@ -179,22 +179,26 @@ test('validatePlan, structure endStation', () => {
 
 test('planCriteria', () => {
     assert.deepEqual(planCriteria(planSimple()), {
-        'width': 4.3, 'surface': 'gravel', 'maxGrade': 12, 'minRadius': 15, 'rockCutSlope': 0.5, 'maxWallHeight': 6, 'maxSlopeHeight': 18
+        'width': 4.3, 'surface': 'gravel', 'maxGrade': 12, 'minRadius': 15, 'rockCutSlope': 0.5, 'maxWallHeight': 6, 'maxSlopeHeight': 18,
+        'bridgeFill': null
     });
     assert.deepEqual(planCriteria(planComplex()), {
-        'width': 14, 'surface': 'gravel', 'maxGrade': 10, 'minRadius': 50, 'rockCutSlope': 0.5, 'maxWallHeight': 3, 'maxSlopeHeight': 12
+        'width': 14, 'surface': 'gravel', 'maxGrade': 10, 'minRadius': 50, 'rockCutSlope': 0.5, 'maxWallHeight': 3, 'maxSlopeHeight': 12,
+        'bridgeFill': null
     });
 
     const plan = planComplex();
     plan.criteria = {'minRadius': 30, 'rockCutSlope': 0.25};
     assert.deepEqual(planCriteria(plan), {
-        'width': 14, 'surface': 'gravel', 'maxGrade': 12, 'minRadius': 30, 'rockCutSlope': 0.25, 'maxWallHeight': 20, 'maxSlopeHeight': 60
+        'width': 14, 'surface': 'gravel', 'maxGrade': 12, 'minRadius': 30, 'rockCutSlope': 0.25, 'maxWallHeight': 20, 'maxSlopeHeight': 60,
+        'bridgeFill': null
     });
 
-    // The road's width and surface
-    plan.criteria = {'width': 30, 'surface': 'asphalt'};
+    // The road's width and surface, and its bridges' fill
+    plan.criteria = {'width': 30, 'surface': 'asphalt', 'bridgeFill': 15};
     assert.deepEqual(planCriteria(plan), {
-        'width': 30, 'surface': 'asphalt', 'maxGrade': 12, 'minRadius': 50, 'rockCutSlope': 0.5, 'maxWallHeight': 20, 'maxSlopeHeight': 60
+        'width': 30, 'surface': 'asphalt', 'maxGrade': 12, 'minRadius': 50, 'rockCutSlope': 0.5, 'maxWallHeight': 20, 'maxSlopeHeight': 60,
+        'bridgeFill': 15
     });
     assert.ok('plan' in validatePlan(plan));
     plan.criteria = {'surface': 'mud'};

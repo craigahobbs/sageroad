@@ -6,8 +6,8 @@ import {elevation, linearAreas, planCriteria, planRates, unitScale} from '../../
 
 // Create the road design parameters and unit costs (per plan unit) of a plan and the route and profile commands'
 // arguments: "grade" and "switchbackGrade" (percent), "width", "surface", "cutSlope", "fillSlope", "turnouts", and
-// "bridgeFill". The grade, width, surface, turnouts, and bridge fill arguments may be null - a null width or surface is
-// the plan's design criteria's.
+// "bridgeFill". The grade, width, surface, turnouts, and bridge fill arguments may be null - a null width, surface, or
+// bridge fill is the plan's design criteria's.
 export function createDesign(plan, args) {
     const feet = plan.units === 'feet';
     const criteria = planCriteria(plan);
@@ -60,7 +60,7 @@ export function createDesign(plan, args) {
 
         // Turnouts - a single-lane road has them
         'turnoutSpacing': args.turnouts ?? (width < (feet ? 16 : 4.9) ? (feet ? 400 : 120) : 0),
-        'bridgeFill': args.bridgeFill,
+        'bridgeFill': args.bridgeFill ?? criteria.bridgeFill,
         'tieTolerance': feet ? 1 : 0.3
     };
 }

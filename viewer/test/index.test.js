@@ -16,12 +16,11 @@ test('index.html preloads every application module', () => {
     assert.deepEqual(preloads, [...modules, ...packageModules]);
 
     // The import map resolves the schema-markdown package - and, in the SageRoad application, the planning tools' Node
-    // modules and their imports of the viewer's modules ("../../viewer/lib/")
+    // module and their imports of the viewer's modules ("../../viewer/lib/")
     const [, importMap] = html.match(/<script type="importmap">([^<]*)<\/script>/);
     assert.deepEqual(JSON.parse(importMap), {'imports': {
         'schema-markdown/': './schema-markdown/',
         'node:buffer': './plan/lib/browser/buffer.js',
-        'node:zlib': './plan/lib/browser/zlib.js',
         './viewer/lib/': './lib/'
     }});
 });

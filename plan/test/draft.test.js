@@ -99,14 +99,17 @@ test('describePlan', () => {
     // The options are new ones - the plan's options before aren't changed
     assert.deepEqual([plan.options[0] === direct, bridge.description], [false, ['An old description.']]);
 
-    // A "~" isn't the description's Markdown - a name's, or the words of what the process adds
+    // The plan's description opens with its plan config's notes, a paragraph each. A "~" isn't the description's
+    // Markdown - a name's, the notes', or the words of what the process adds.
     const named = fixturePlan();
     named.options[0].name = 'Direct ~1';
-    describePlan(named, planTopo(named), {
-        'purpose': 'A road of ~400 feet.', 'optionNotes': ['About ~5% more.'], 'limitations': ['The gate is ~here~.']
-    });
-    assert.deepEqual([named.description[0], named.description[6], named.description.at(-1).slice(-20)], [
-        'A road of \\~400 feet.', '**Options.** About \\~5% more.', 'he gate is \\~here\\~.'
+    named.site = {'notes': ['A road of ~400 feet.', 'It\'s a draft.']};
+    describePlan(named, planTopo(named), {'optionNotes': ['About ~5% more.'], 'limitations': ['The gate is ~here~.']});
+    assert.deepEqual(named.description.slice(0, 5).map((line) => line.slice(0, 22)), [
+        'A road of \\~400 feet.', '', 'It\'s a draft.', '', '**The site.** From "Ro'
+    ]);
+    assert.deepEqual([named.description[8], named.description.at(-1).slice(-20)], [
+        '**Options.** About \\~5% more.', 'he gate is \\~here\\~.'
     ]);
     assert.ok(named.options[1].description[0].startsWith('It costs 713% more than the least-cost option, "Direct \\~1" - '));
 });

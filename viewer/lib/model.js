@@ -187,6 +187,10 @@ export const sageRoadTypes = parseSchemaMarkdown([
     '    # (daylight) within it needs a retaining wall',
     '    optional float(> 0) maxSlopeHeight',
     '',
+    '    # The depth of a stream crossing\'s fill that a bridge replaces (default is none - a stream crossing is a',
+    '    # culvert)',
+    '    optional float(> 0) bridgeFill',
+    '',
     '',
     '# Cost rate overrides, in nominal US dollars per metric unit',
     'struct CostRates',
@@ -383,8 +387,8 @@ export const sageRoadTypes = parseSchemaMarkdown([
     '    # The road end point',
     '    SitePoint end',
     '',
-    '    # The planning instructions - the road\'s purpose, constraints, preferences, and anything else the',
-    '    # road\'s engineer should know',
+    '    # The plan\'s notes - the road\'s purpose, and anything else the plan\'s reader should know (they open the',
+    '    # plan\'s description, a paragraph each)',
     '    optional string[] notes',
     '',
     '    # The areas the road must avoid (buildings, wetlands, a neighbor\'s land, etc.)',
@@ -392,6 +396,9 @@ export const sageRoadTypes = parseSchemaMarkdown([
     '',
     '    # The site\'s existing roads that the USGS doesn\'t map (a track, a driveway, etc.) - a road may follow them',
     '    optional SiteLine[] roads',
+    '',
+    '    # The site\'s existing roads that the road doesn\'t follow (a private or closed road, say) - their names',
+    '    optional string(len > 0)[] ruleOut',
     '',
     '    # The places the road must pass through - each has an option through it',
     '    optional SitePlace[] passThrough',
@@ -437,7 +444,7 @@ export const sageRoadTypes = parseSchemaMarkdown([
     '    # The area\'s polygon points',
     '    LatLong[len > 2] points',
     '',
-    '    # How a plan\'s run found the area from the notes - an area without it is the plan\'s author\'s',
+    '    # How an earlier SageRoad\'s run found the area from the notes - it\'s kept, and it isn\'t used',
     '    optional SiteFound found',
     '',
     '',
@@ -463,11 +470,12 @@ export const sageRoadTypes = parseSchemaMarkdown([
     '    # The place\'s longitude, in decimal degrees (WGS 84)',
     '    float(>= -180, <= 180) longitude',
     '',
-    '    # How a plan\'s run found the place from the notes - a place without it is the plan\'s author\'s',
+    '    # How an earlier SageRoad\'s run found the place from the notes - it\'s kept, and it isn\'t used',
     '    optional SiteFound found',
     '',
     '',
-    '# How a plan\'s run found an area or a place of the site from its notes',
+    '# How an earlier SageRoad\'s run found an area or a place of the site from its notes - a model read the notes,',
+    '# and found their places on the site\'s map',
     'struct SiteFound',
     '',
     '    # The notes\' place - its name',
@@ -668,7 +676,7 @@ export function validateSite(siteValue) {
 }
 
 
-// Get the plan's design criteria, with defaults, in plan units
+// Get the plan's design criteria, with defaults, in plan units - the bridge fill's is null (there are no bridges)
 export function planCriteria(plan) {
     const criteria = plan.criteria ?? {};
     return {
@@ -678,7 +686,8 @@ export function planCriteria(plan) {
         'minRadius': criteria.minRadius ?? unitLength(plan, 15, 50),
         'rockCutSlope': criteria.rockCutSlope ?? 0.5,
         'maxWallHeight': criteria.maxWallHeight ?? unitLength(plan, 6, 20),
-        'maxSlopeHeight': criteria.maxSlopeHeight ?? unitLength(plan, 18, 60)
+        'maxSlopeHeight': criteria.maxSlopeHeight ?? unitLength(plan, 18, 60),
+        'bridgeFill': criteria.bridgeFill ?? null
     };
 }
 

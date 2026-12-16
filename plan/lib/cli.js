@@ -13,25 +13,19 @@ import {planTopo} from '../../viewer/lib/model.js';
 
 // The "auto" command's usage text lines
 export const autoUsage = [
-    'usage: plan auto <site.json> <plan.json> [--model MODEL] [--fresh] [--fetch] [options]',
+    'usage: plan auto <site.json> <plan.json> [--fetch] [options]',
     '',
-    '  Plan a road by procedure: create the plan\'s site, engineer its standard options (and add the unmapped draws they',
-    '  cross, as streams), keep the best options, and set the descriptions - their facts. If the standard options are at',
-    '  the site\'s edge, or there\'s no road within the grade limit, the site\'s margin is enlarged (at most twice). With a',
-    '  model (an Ollama model - a local model, or one of Ollama\'s cloud models), the model is asked what the site\'s notes',
-    '  ask for - the road\'s width and surface, a maximum grade, bridges, the existing roads to rule out, and the places to',
-    '  avoid or to pass through - and where each place is on the site\'s map, unless the notes give its coordinates. The',
-    '  places are the site\'s marks - its exclusion areas and places to pass through - so the site file is updated: a',
-    '  mark that was found isn\'t looked for again, and a mark for a place that the notes no longer name is removed.',
+    '  Plan a road by procedure: create the plan\'s site, engineer its standard options and an option through each of the',
+    '  site\'s places to pass through (and add the unmapped draws they cross, as streams), keep the best options, and set',
+    '  the descriptions - their facts, after the site\'s notes. The options don\'t follow the existing roads that the site',
+    '  rules out. If the standard options are at the site\'s edge, or there\'s no road within the grade limit, the site\'s',
+    '  margin is enlarged (at most twice) - and the site file is updated.',
     '',
     'options:',
-    '  --model MODEL          the Ollama model to ask (default is none - the site\'s notes aren\'t read) - the SageRoad',
-    '                         application\'s (the command line doesn\'t ask a model)',
-    '  --fresh                ask the model again - don\'t use its saved answer, and look for the notes\' places again',
     '  --fetch                fetch the site\'s data from the USGS again - an existing plan\'s, if it\'s the site\'s, is kept',
-    '  -w, --width WIDTH      the road width (default is the site\'s criteria\', the notes\', or 14 feet / 4.3 meters)',
+    '  -w, --width WIDTH      the road width (default is the site\'s criteria\', or 14 feet / 4.3 meters)',
     '  -s, --surface SURFACE  the road surface - native, gravel, asphalt, or concrete (default is the site\'s criteria\',',
-    '                         the notes\', or gravel)'
+    '                         or gravel)'
 ];
 
 
@@ -47,7 +41,7 @@ const designUsage = [
     '  --turnouts SPACING             the turnout spacing, 0 for none (default is 400 feet / 120 meters for roads',
     '                                 under 16 feet wide)',
     '  --bridge-fill DEPTH            replace stream crossing fills deeper than this with a bridge, up to 150 feet /',
-    '                                 45 meters long (default is no bridges)'
+    '                                 45 meters long (default is the plan\'s criteria\', or no bridges)'
 ];
 
 
@@ -107,8 +101,6 @@ export const optionsUsage = [
 
 // The "auto" command's options
 const autoOptions = {
-    'model': {'type': 'string'},
-    'fresh': {'type': 'boolean', 'default': false},
     'fetch': {'type': 'boolean', 'default': false},
     'width': {'type': 'string', 'short': 'w'},
     'surface': {'type': 'string', 'short': 's'}
@@ -116,7 +108,7 @@ const autoOptions = {
 
 
 // The "auto" command - plan a road by procedure (autoPlan), from the plan config's file to the plan's. The plan
-// config's file is written if the run changed it (its marks, or its margin). "io" is the tools' input and output
+// config's file is written if the run changed it (its margin). "io" is the tools' input and output
 // functions. Returns the command's exit code and its output text lines, or null if its arguments are invalid.
 export async function autoCommand(args, io) {
     let parsed;
@@ -127,7 +119,7 @@ export async function autoCommand(args, io) {
     }
     const {values, positionals} = parsed;
     const width = 'width' in values ? Number(values.width) : null;
-    if (positionals.length !== 2 || values.model === '' || (width !== null && !(width > 0)) ||
+    if (positionals.length !== 2 || (width !== null && !(width > 0)) ||
         ('surface' in values && !roadSurfaces.includes(values.surface))) {
         return null;
     }
@@ -139,7 +131,7 @@ export async function autoCommand(args, io) {
 
     // Plan the road, and write its files - a plan that failed is its site (and the options it had)
     const {code, lines, plan, site} = await autoPlan(io, planPath, loaded.site, loaded.plan, {
-        'model': values.model ?? null, 'isFresh': values.fresh, 'isFetch': values.fetch, width, 'surface': values.surface ?? null
+        'isFetch': values.fetch, width, 'surface': values.surface ?? null
     });
     if (site !== loaded.site) {
         io.writeFile(sitePath, `${JSON.stringify(site, null, 4)}\n`);
@@ -294,7 +286,6 @@ const usage = [
     ...synopsis.map((line, ixLine) => `${ixLine === 0 ? 'usage:' : '      '} ${line}`),
     '',
     '  auto      Plan a road by procedure - its site, options, and descriptions - as the SageRoad application does',
-    '            (without a model)',
     '  site      Create a road plan model\'s site from a road site model - its topography (USGS lidar terrain),',
     '            georeference, start and end points, features, and topographic map image',
     '  options   Engineer a road plan model\'s standard options - the road that follows its existing roads, an',

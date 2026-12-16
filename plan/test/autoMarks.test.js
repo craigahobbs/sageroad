@@ -1,91 +1,33 @@
-import {autoSite, notesAnswer, runAuto, siteLatLong, siteRoad} from './autoHelpers.js';
+import {autoSite, runAuto, siteLatLong, siteRoad} from './autoHelpers.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
 
-test('auto, the saved answers and the plan config\'s marks', async () => {
-    // The model's notes answer is saved in the plan's work directory, and the places it finds are the plan config's marks
-    const site = autoSite({'notes': ['Stay off the barn.']});
-    const notes = notesAnswer({'surface': 'gravel', 'avoid': [{'name': 'Barn', 'where': 'north', 'points': []}]});
-    const barn = {'found': true, 'west': 300, 'south': 60, 'east': 380, 'north': 120, 'why': 'A block.'};
-    const answers = {notes, 'Barn': barn, 'Barn:closer': barn};
-    const args = ['--model', 'test-model'];
-    const io = await runAuto(site, {args, answers});
-    assert.deepEqual([io.code, io.asks.length], [0, 3]);
-    assert.ok(io.output.join('').includes('\nNotes: the road is gravel\n'));
-    const saved = JSON.parse(io.files['plans/road.work/decisions.json']);
-    assert.deepEqual([saved.model, saved.notes, saved.answers], [
-        'test-model', ['Stay off the barn.'], {notes, 'avoid:Barn': barn, 'avoid:Barn:closer': barn}
-    ]);
-    const exclusion = (plan) => plan.topography.features.filter(({type}) => type === 'exclusion').map(({points}) => [points[0], points[2]]);
-    assert.deepEqual(exclusion(io.plan), [[{'x': 300, 'y': 60}, {'x': 380, 'y': 120}]]);
-    const foundSite = io.site;
-    assert.deepEqual(foundSite.exclusions.map(({name, found}) => [name, found.place]), [['Barn', 'Barn']]);
-
-    // Again, the mark is the plan config's - a corrected mark is the plan's (its "found" removed, it's the author's)
-    const corrected = {...foundSite, 'exclusions': [{
-        'name': 'Barn', 'points': [[300, 60], [400, 60], [400, 120], [300, 120]].map(([x, y]) => siteLatLong(site, x, y))
-    }]};
-    const again = await runAuto(corrected, {args, 'answers': {}, io});
-    assert.deepEqual([again.code, again.asks.length], [0, 0]);
-    assert.deepEqual(exclusion(again.plan), [[{'x': 300, 'y': 60}, {'x': 400, 'y': 120}]]);
-    assert.deepEqual(again.site, corrected);
-
-    // With --fresh, the model is asked again, and its marks are found again - but the author's marks are kept
-    const fresh = await runAuto(foundSite, {'args': [...args, '--fresh'], answers, io});
-    assert.deepEqual([fresh.code, fresh.asks.length, exclusion(fresh.plan)], [0, 3, [[{'x': 300, 'y': 60}, {'x': 380, 'y': 120}]]]);
-    const freshAuthor = await runAuto(corrected, {'args': [...args, '--fresh'], answers, io});
-    assert.deepEqual([freshAuthor.code, freshAuthor.asks.map(({key}) => key)], [0, ['notes']]);
-    assert.deepEqual(freshAuthor.site, corrected);
-    assert.ok(freshAuthor.output.join('').includes('\nNotes: avoid "Barn" - the plan config\'s exclusion area\n'));
-
-    // If the notes change, the notes are asked again - a mark of a place the notes name is kept (its name is the same
-    // in any case - a model doesn't write it the same way every time), and a mark that was found for a place the notes
-    // don't name any more is removed
-    const lowerNotes = notesAnswer({'surface': 'gravel', 'avoid': [{'name': 'barn', 'where': 'north', 'points': []}]});
-    const changed = await runAuto({...foundSite, 'notes': ['Stay off the barn!']}, {args, 'answers': {'notes': lowerNotes}, io});
-    assert.deepEqual([changed.code, changed.asks.map(({key}) => key)], [0, ['notes']]);
-    assert.deepEqual(changed.site.exclusions, foundSite.exclusions);
-    assert.ok(changed.output.join('').includes('\nNotes: avoid "barn" - the plan config\'s exclusion area\n'));
-    assert.deepEqual(changed.descriptions.filter((line) => line.startsWith('- Barn: ')), [
-        '- Barn: the notes\' place to avoid (north). The model "test-model" found it on the site\'s map - "A block." Verify it.'
-    ]);
-    const removed = await runAuto({...foundSite, 'notes': ['A road.']}, {args, 'answers': {'notes': notesAnswer()}, io});
-    assert.deepEqual([removed.code, removed.asks.map(({key}) => key)], [0, ['notes']]);
-    assert.equal(removed.site.exclusions, undefined);
-    assert.deepEqual(exclusion(removed.plan), []);
-
-    // The notes are asked again if the saved answers can't be read, or the model changes
-    io.files['plans/road.work/decisions.json'] = '{';
-    const unread = await runAuto({...site, 'notes': ['Stay off the barn!']}, {args, answers, io});
-    assert.deepEqual([unread.code, unread.asks.length], [0, 3]);
-    const other = await runAuto(null, {'args': ['--model', 'other-model'], answers, io});
-    assert.deepEqual([other.code, other.asks.map(({key}) => key)], [0, ['notes']]);
-});
-
-
 test('auto, the plan config\'s marks', async () => {
     // The plan config's exclusion areas, roads (an existing road that the USGS doesn't map), and places to pass through are
-    // the plan's - without a model
+    // the plan's - a place that isn't within the site, or that's in an area to avoid, isn't acted on
     const base = autoSite();
     const site = autoSite({
         'exclusions': [
             {'name': 'Barn', 'points': [[300, 60], [380, 60], [380, 120], [300, 120]].map(([x, y]) => siteLatLong(base, x, y))}
         ],
         'roads': [{'name': 'Farm track', 'points': [[150, 150], [300, 150], [448.87, 372.07]].map(([x, y]) => siteLatLong(base, x, y))}],
-        'passThrough': [{'name': 'Oak', ...siteLatLong(base, 200, 320)}, siteLatLong(base, 900, 900)]
+        'passThrough': [
+            {'name': 'Oak', ...siteLatLong(base, 200, 320)}, siteLatLong(base, 900, 900), {'name': 'Stall', ...siteLatLong(base, 340, 90)}
+        ]
     });
     const io = await runAuto(site);
     assert.equal(io.code, 0);
     const lines = io.output.join('').split('\n');
-    assert.deepEqual(lines.filter((line) => /^Features|^Existing road|^Option \d|^Notes/.test(line)), [
+    assert.deepEqual(lines.filter((line) => /^Features|^Existing road|^Option \d|^Place|^Config/.test(line)), [
         'Features: 0 streams, 0 roads, 0 trails, 1 exclusion area, 1 road of the site\'s',
         'Existing road: stations 0.0 to 415.1 (Farm track) - its grade averages 0.4%, 3.3% over its steepest 15 meters',
-        'Notes: "Via Oak" passes through "Oak"',
+        'Place: "Via Oak" passes through "Oak"',
         'Option 0: "Existing Roads" - cost score 25.8, design warnings: 0',
         'Option 1: "New Road" - cost score 72.4, design warnings: 0',
         'Option 2: "Via Oak" - cost score 89.3, design warnings: 0',
-        'Notes: NOT acted on - pass through "Place 2" - it isn\'t within the site'
+        'Config: NOT acted on - pass through "Place 2" - it isn\'t within the site',
+        'Config: NOT acted on - pass through "Stall" - no route found (blocked by exclusion areas or the topography boundary?)'
     ]);
     assert.deepEqual(io.plan.topography.features.map(({type, name, added}) => [type, name, added]), [
         ['exclusion', 'Barn', true], ['road', 'Farm track', true], ['stream', 'Draw 1', true]
@@ -109,10 +51,14 @@ test('auto, the plan config\'s marks', async () => {
     assert.deepEqual(descriptions.filter((line) => /^- (Existing|Exclusion|Places)/.test(line) || line.startsWith('**Options.**')), [
         '- Existing roads: Farm track',
         '- Exclusion areas: Barn',
-        '- Places to pass through: Oak, Place 2',
+        '- Places to pass through: Oak, Place 2, Stall',
         '**Options.** Another corridor, "North Corridor" (through 262,352), was engineered and not kept - it costs 3.3 times the ' +
             'least-cost option (cost score 85.1, more than 3 times).'
     ]);
+    assert.ok(descriptions.find((line) => line.startsWith('**Limitations.**')).endsWith(
+        ' These of the plan config weren\'t acted on: pass through "Place 2" - it isn\'t within the site; pass through "Stall" - no ' +
+        'route found (blocked by exclusion areas or the topography boundary?).'
+    ));
 });
 
 
@@ -127,13 +73,13 @@ test('auto, a place to pass through that\'s a dead end', async () => {
     const io = await runAuto(site);
     assert.equal(io.code, 0);
     const lines = io.output.join('').split('\n');
-    assert.deepEqual(lines.filter((line) => /^Option|^Notes|^NOTE: the via/.test(line)), [
+    assert.deepEqual(lines.filter((line) => /^Option|^Place|^NOTE: the via/.test(line)), [
         'Option "New Road": 377 meters long, 102 alignment points, max grade 3.6%, max cut 0.0, max fill 0.1',
         'Option "North Corridor": 464 meters long, 125 alignment points, max grade 2.0%, max cut 0.1, max fill 0.1',
         'Option "Via Mine": 403 meters long, 109 alignment points, max grade 3.5%, max cut 0.0, max fill 0.2',
         'NOTE: the via point 420,100 is a dead end off the road\'s way - the road would go out to it and return, so it passes it ' +
             'by, 138 meters from it (station 220)',
-        'Notes: "Via Mine" passes 138 meters from "Mine" - it\'s a dead end off the road\'s way',
+        'Place: "Via Mine" passes 138 meters from "Mine" - it\'s a dead end off the road\'s way',
         'Option 0: "New Road" - cost score 72.4, design warnings: 0',
         'Option 1: "Via Mine" - cost score 76.9, design warnings: 0',
         'Option 2: "North Corridor" - cost score 85.1, design warnings: 0'
@@ -153,35 +99,27 @@ test('auto, a place to pass through that\'s a dead end', async () => {
 
 
 test('auto, the options\' limit', async () => {
-    // The site has an existing road from the start point to the end point, and the notes' four places to pass through -
-    // the plan keeps its four best options. The site has no topographic map image, so the model is asked of its terrain.
-    const site = autoSite({'notes': ['Go by the trees.'], 'criteria': {'maxGrade': 9}});
-    const point = (x, y) => ({'found': true, x, y, 'why': 'Trees.'});
-    const answers = {
-        'notes': notesAnswer({
-            'purpose': '', 'width': 5, 'surface': 'gravel', 'maxGrade': 10,
-            'passThrough': ['Oak', 'Elm', 'Ash', 'Fir', 'Gate'].map((name) => ({name, 'where': 'a tree', 'points': []}))
-        }),
-        'Oak': point(200, 300), 'Elm': point(300, 150), 'Ash': point(400, 250), 'Fir': point(250, 400), 'Gate': point(152, 160)
-    };
+    // The site has an existing road from the start point to the end point, and the plan config's four places to pass
+    // through - the plan keeps its four best options
+    const base = autoSite();
+    const places = (points) => Object.entries(points).map(([name, [x, y]]) => ({name, ...siteLatLong(base, x, y)}));
+    const site = autoSite({
+        'criteria': {'maxGrade': 9}, 'passThrough': places({'Oak': [200, 300], 'Elm': [300, 150], 'Ash': [400, 250], 'Fir': [250, 400]})
+    });
     const roads = [siteRoad(site, 'Mill Rd', [[150, 150], [448.87, 372.07]])];
-    const io = await runAuto(site, {'args': ['--model', 'test-model', '-w', '4', '-s', 'native'], answers, roads, 'mapImage': null});
+    const io = await runAuto(site, {'args': ['-w', '4', '-s', 'native'], roads});
     assert.equal(io.code, 0);
     const lines = io.output.join('').split('\n');
-    assert.deepEqual(lines.filter((line) => /^Notes: "|^Option \d/.test(line)), [
-        'Notes: "Via Oak" passes through "Oak"',
-        'Notes: "Via Elm" passes through "Elm"',
-        'Notes: "Via Ash" passes through "Ash"',
-        'Notes: "Via Fir" passes through "Fir"',
+    assert.deepEqual(lines.filter((line) => /^Place: "|^Option \d/.test(line)), [
+        'Place: "Via Oak" passes through "Oak"',
+        'Place: "Via Elm" passes through "Elm"',
+        'Place: "Via Ash" passes through "Ash"',
+        'Place: "Via Fir" passes through "Fir"',
         'Option 0: "Existing Roads" - cost score 21.3, design warnings: 0',
         'Option 1: "Via Ash" - cost score 41.6, design warnings: 0',
         'Option 2: "New Road" - cost score 43.0, design warnings: 0',
         'Option 3: "Via Elm" - cost score 48.4, design warnings: 0'
     ]);
-
-    // A place the model finds at the road's start point isn't a place to pass through - the road is from it
-    assert.ok(lines.includes('Notes: pass through "Gate" - it\'s the road\'s start point'));
-    assert.deepEqual(io.site.passThrough.map(({name}) => name), ['Oak', 'Elm', 'Ash', 'Fir']);
 
     // The site's own criteria are the plan's, and the arguments' road is the options'
     assert.deepEqual(io.plan.criteria, {'maxGrade': 9});
@@ -191,10 +129,7 @@ test('auto, the options\' limit', async () => {
 
     // The other corridor is the first option that isn't kept - even if it costs less (its cost score is 85.1, and "Via
     // Fir"'s is 111.7)
-    const corridor = await runAuto(autoSite({'notes': ['Go by the trees.']}), {'args': ['--model', 'test-model'], 'answers': {
-        'notes': notesAnswer({'passThrough': ['Oak', 'Elm', 'Fir'].map((name) => ({name, 'where': '', 'points': []}))}),
-        'Oak': point(200, 300), 'Elm': point(300, 150), 'Fir': point(500, 420)
-    }});
+    const corridor = await runAuto(autoSite({'passThrough': places({'Oak': [200, 300], 'Elm': [300, 150], 'Fir': [500, 420]})}));
     const corridorLines = corridor.output.join('').split('\n');
     assert.ok(corridorLines.includes('Cost score: 85.1, design warnings: 0'));
     assert.deepEqual(corridorLines.filter((line) => /^Option \d|^Other/.test(line)), [

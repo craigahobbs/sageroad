@@ -23,11 +23,8 @@ function latLong(x, y) {
 }
 
 
-// The plan config - an area the model found, an existing road, and a place to pass through
-const barn = {
-    'name': 'Barn', 'points': [[100, 100], [160, 100], [160, 150], [100, 150]].map(([x, y]) => latLong(x, y)),
-    'found': {'place': 'Barn', 'model': 'test-model', 'why': 'A block.'}
-};
+// The plan config - an area to avoid, an existing road, and a place to pass through
+const barn = {'name': 'Barn', 'points': [[100, 100], [160, 100], [160, 150], [100, 150]].map(([x, y]) => latLong(x, y))};
 const track = {'name': 'Track', 'points': [[20, 280], [380, 280]].map(([x, y]) => latLong(x, y))};
 const gate = {'name': 'Gate', ...latLong(300, 50)};
 const siteConfig = {
@@ -95,8 +92,27 @@ function rounded(points) {
 }
 
 
+// A latitude and longitude's text, as the selected mark's panel has it
+function pointLine({latitude, longitude}) {
+    return `${latitude}, ${longitude}`;
+}
+
+
+// Set the selected mark's points' text - returns the panel's message
+function setPoints(browser, text) {
+    const element = browser.document.getElementById('sageroad-map-points');
+    element.value = text;
+    fire(browser, element, 'change');
+    return browser.document.getElementById('sageroad-map-points-status').textContent;
+}
+
+
+// The selected mark's panel's text, without a selected mark
+const noSelectionText = 'Select a mark to rename or delete it, or to set its points.';
+
+
 test('the map page', async (context) => {
-    // The loaded plan's map - its marks, over its contours. The found mark is dashed.
+    // The loaded plan's map - its marks, over its contours
     const {browser, app, page, svg} = await startMap(context);
     const {document, window} = browser;
     assert.equal(window.location.hash, '#var.vMap=true');
@@ -105,11 +121,9 @@ test('the map page', async (context) => {
     assert.deepEqual([...document.querySelectorAll('.sageroad-map-header h1, .sageroad-map-header .sageroad-button')].map(
         (element) => element.textContent
     ), ['Edit Map', 'Done', 'Cancel']);
-    assert.equal(document.getElementById('sageroad-map-selection').textContent, 'Select a mark to rename or delete it.');
+    assert.equal(document.getElementById('sageroad-map-selection').textContent, noSelectionText);
     assert.deepEqual([svg.getAttribute('width'), svg.getAttribute('height')], ['1000', '650']);
     assert.deepEqual(marks(browser), [['polygon text', 'Barn'], ['polyline text', 'Track'], ['circle text', 'Gate']]);
-    assert.ok(document.querySelector('#sageroad-map-marks polygon').getAttribute('stroke-dasharray') === '6 4');
-    assert.equal(document.querySelector('#sageroad-map-marks polyline').getAttribute('stroke-dasharray'), null);
     const toolStates = [...document.querySelectorAll('[data-tool]')].map(
         (button) => [button.textContent, button.getAttribute('aria-pressed')]
     );
@@ -133,25 +147,46 @@ test('the map page', async (context) => {
         '#8a6a45', '#555555'
     ]);
 
-    // Select the found area - its panel says how it was found
+    // Select the area - its panel has its name, and its corners' latitudes and longitudes
     clickMap(browser, page, [130, 125]);
     assert.equal(document.querySelector('#sageroad-map-selection h2').textContent, 'Area to avoid');
     assert.equal(document.getElementById('sageroad-map-name').value, 'Barn');
-    assert.ok(document.getElementById('sageroad-map-found').textContent.startsWith(
-        'A run found it for the notes\' place "Barn". The model "test-model" found it on the site\'s map - "A block."'
-    ));
+    const pointsElement = document.getElementById('sageroad-map-points');
+    assert.equal(document.querySelector('label[for="sageroad-map-points"]').textContent,
+        'Its corners\' latitudes and longitudes - a line each:');
+    assert.deepEqual([pointsElement.value, pointsElement.rows], [barn.points.map(pointLine).join('\n'), 4]);
+    assert.equal(document.getElementById('sageroad-map-points-status').textContent, '');
     assert.equal(document.querySelectorAll('#sageroad-map-marks circle').length, 4 + 1);
 
-    // Drag its corner - it's the author's, then
+    // Drag its corner - its panel's corners are the area's
     pointer(browser, page, 'pointerdown', [160, 150]);
     const [cornerX, cornerY] = page.toScreen([160, 150]);
     pointer(browser, page, 'pointermove', null, [cornerX + 2, cornerY]);
+    assert.deepEqual(page.marks[0].source, barn);
     pointer(browser, page, 'pointermove', null, [cornerX + 20.6, cornerY - 20.6]);
     pointer(browser, page, 'pointerup', null, [cornerX + 20.6, cornerY - 20.6]);
     assert.deepEqual(rounded(page.marks[0].points), [[100, 100], [160, 100], [170, 160], [100, 150]]);
-    assert.deepEqual([page.marks[0].found, page.marks[0].source], [null, null]);
-    assert.equal(document.getElementById('sageroad-map-found'), null);
-    assert.equal(document.querySelector('#sageroad-map-marks polygon').getAttribute('stroke-dasharray'), null);
+    assert.equal(page.marks[0].source, null);
+    assert.equal(document.getElementById('sageroad-map-points'), pointsElement);
+    assert.equal(
+        pointsElement.value, [barn.points[0], barn.points[1], latLong(...page.marks[0].points[2]), barn.points[3]].map(pointLine).join('\n')
+    );
+
+    // Set its corners - their latitudes and longitudes, a line each (as a map copies them, and empty lines aren't
+    // corners). Corners that aren't an area's aren't set, and the panel says why.
+    const corners = [[100, 100], [160, 100], [170, 170], [130, 180], [100, 150]];
+    const cornerLines = corners.map(([x, y]) => pointLine(latLong(x, y)));
+    assert.equal(setPoints(browser, `${cornerLines.slice(0, 2).join('\n')}\n`), 'An area has three corners or more.');
+    for (const line of ['north, west', '91, -119.15', '46.15, 181']) {
+        assert.equal(
+            setPoints(browser, `${cornerLines.join('\n')}\n${line}`), 'A point is a latitude and a longitude ("46.16755, -119.16811").'
+        );
+    }
+    assert.equal(setPoints(browser, '46.2, -119.1\n46.2, -119.2\n46.3, -119.2'), 'None of the points are within the site.');
+    assert.deepEqual(rounded(page.marks[0].points), [[100, 100], [160, 100], [170, 160], [100, 150]]);
+    assert.equal(setPoints(browser, `\n ${cornerLines[0]} \n\n(${cornerLines[1]})\n${cornerLines.slice(2).join('\n')}\n`), '');
+    assert.deepEqual(rounded(page.marks[0].points), corners);
+    assert.equal(document.querySelectorAll('#sageroad-map-marks circle').length, 5 + 1);
 
     // A click on a point that doesn't move keeps the selection - and a pointer that moves before it's down does nothing
     clickMap(browser, page, [100, 100]);
@@ -161,7 +196,10 @@ test('the map page', async (context) => {
     // Select the place, and rename it - a name that's empty isn't one
     clickMap(browser, page, [300, 50]);
     assert.equal(document.querySelector('#sageroad-map-selection h2').textContent, 'Place to pass through');
-    assert.equal(document.getElementById('sageroad-map-found'), null);
+    assert.equal(document.querySelector('label[for="sageroad-map-points"]').textContent, 'Its latitude and longitude:');
+    assert.deepEqual([document.getElementById('sageroad-map-points').value, document.getElementById('sageroad-map-points').rows], [
+        pointLine(gate), 2
+    ]);
     const name = document.getElementById('sageroad-map-name');
     name.value = '  ';
     fire(browser, name, 'input');
@@ -170,11 +208,25 @@ test('the map page', async (context) => {
     fire(browser, name, 'input');
     assert.deepEqual(marks(browser)[2], ['circle text', 'North Gate']);
 
+    // Set its point - a place is one point (a point beyond the site's edge is a mark's, if another of its points is
+    // within the site - a place has no other)
+    assert.equal(setPoints(browser, `${pointLine(latLong(310, 60))}\n${pointLine(latLong(320, 60))}`), 'A place is one point.');
+    assert.equal(setPoints(browser, ''), 'A place is one point.');
+    assert.equal(setPoints(browser, pointLine(latLong(410, 60))), 'None of the points are within the site.');
+    assert.equal(setPoints(browser, pointLine(latLong(310, -5))), 'None of the points are within the site.');
+    assert.deepEqual(rounded(page.marks[2].points), [[300, 50]]);
+    assert.equal(setPoints(browser, pointLine(latLong(310, 60))), '');
+    assert.deepEqual(rounded(page.marks[2].points), [[310, 60]]);
+
     // Select the road by its line, and nothing - the map's empty ground
     clickMap(browser, page, [200, 280]);
     assert.equal(document.querySelector('#sageroad-map-selection h2').textContent, 'Existing road');
+    assert.equal(document.querySelector('label[for="sageroad-map-points"]').textContent,
+        'Its points\' latitudes and longitudes - a line each:');
+    assert.equal(setPoints(browser, pointLine(track.points[0])), 'A road has two points or more.');
+    assert.deepEqual(page.marks[1].source, track);
     clickMap(browser, page, [250, 200]);
-    assert.equal(document.getElementById('sageroad-map-selection').textContent, 'Select a mark to rename or delete it.');
+    assert.equal(document.getElementById('sageroad-map-selection').textContent, noSelectionText);
 
     // Draw an area - a click near the last corner (a double-click's) isn't another, Backspace removes the last, and a
     // double-click finishes it
@@ -217,7 +269,7 @@ test('the map page', async (context) => {
     // Delete the last place - a click where it was adds it again
     document.getElementById('sageroad-map-delete').click();
     assert.deepEqual([page.marks.length, page.selected, document.getElementById('sageroad-map-selection').textContent],
-        [6, null, 'Select a mark to rename or delete it.']);
+        [6, null, noSelectionText]);
     clickMap(browser, page, [220, 100]);
     assert.deepEqual([page.marks.length, page.marks[6].name, page.selected], [7, 'Place 3', 6]);
     document.getElementById('sageroad-map-delete').click();
@@ -275,19 +327,18 @@ test('the map page', async (context) => {
     fire(browser, window, 'resize');
     assert.deepEqual([svg.getAttribute('width'), svg.getAttribute('height')], ['320', '240']);
 
-    // Done - the marks are the loaded plan's config's: the author's edits, the unchanged road as it was, and the new marks
+    // Done - the marks are the loaded plan's config's: the edited marks, the unchanged road as it was, and the new marks
     document.getElementById('sageroad-map-done').click();
     await flush();
     assert.equal(window.location.hash, '#var=');
     assert.equal(document.body.classList.contains('sageroad-map-window'), false);
     const {site} = app.loaded;
     assert.deepEqual([app.loaded.changed, app.loaded.saved], [true, false]);
-    assert.deepEqual(site.exclusions.map((area) => [area.name, area.found]), [['Barn', undefined], ['Exclusion 2', undefined]]);
-    assert.deepEqual(site.exclusions[0].points.slice(0, 2), barn.points.slice(0, 2));
-    assert.notDeepEqual(site.exclusions[0].points[2], barn.points[2]);
+    assert.deepEqual(site.exclusions.map((area) => area.name), ['Barn', 'Exclusion 2']);
+    assert.deepEqual(site.exclusions[0], {'name': 'Barn', 'points': corners.map(([x, y]) => latLong(x, y))});
     assert.deepEqual(site.roads, [track, {'name': 'Road 2', 'points': site.roads[1].points}]);
     assert.deepEqual(site.passThrough, [
-        {'name': 'North Gate', ...latLong(300, 50)}, {'name': 'Place 2', ...site.passThrough[1]}
+        {'name': 'North Gate', ...latLong(310, 60)}, {'name': 'Place 2', ...site.passThrough[1]}
     ]);
     assert.ok(document.getElementById('sageroad-loaded').innerHTML.includes(
         '<strong>Exclusion areas:</strong> 2. <strong>Existing roads:</strong> 2. <strong>Places to pass through:</strong> 2.'
@@ -404,12 +455,12 @@ test('the map page, a plan without a site, and Cancel', async (context) => {
 
 
 test('the map page, default names and empty marks', async (context) => {
-    // A found area without a model's reason, an area without a name, and a place the notes give the coordinates of - and
-    // no roads
+    // An area and a place that an earlier SageRoad's run found for the plan's notes (they're marks like any other), and
+    // an area without a name - and no roads
     const config = {
         ...siteConfig,
         'exclusions': [
-            {...barn, 'found': {'place': 'Barn', 'model': 'test-model'}},
+            {...barn, 'found': {'place': 'Barn', 'model': 'test-model', 'why': 'A block.'}},
             {'points': [[250, 200], [300, 200], [300, 250]].map(([x, y]) => latLong(x, y))}
         ],
         'passThrough': [{...gate, 'found': {'place': 'Gate'}}]
@@ -421,19 +472,17 @@ test('the map page, default names and empty marks', async (context) => {
     svg.setPointerCapture = (pointerId) => captures.push(pointerId);
     clickMap(browser, page, [130, 125]);
     assert.deepEqual(captures, [1]);
-    assert.ok(document.getElementById('sageroad-map-found').textContent.startsWith(
-        'A run found it for the notes\' place "Barn". The model "test-model" found it on the site\'s map. Edit it'
-    ));
+    assert.equal(document.querySelector('#sageroad-map-marks polygon').getAttribute('stroke-dasharray'), null);
     clickMap(browser, page, [290, 210]);
     assert.equal(document.getElementById('sageroad-map-name').value, 'Exclusion 2');
     clickMap(browser, page, [300, 50]);
-    assert.ok(document.getElementById('sageroad-map-found').textContent.includes(' Its coordinates are the notes\'. '));
 
-    // Rename the place - it's the author's - and a new place's default name is the next that isn't a mark's
+    // Rename the place - a mark that's edited doesn't keep how it was found - and a new place's default name is the
+    // next that isn't a mark's
     const name = document.getElementById('sageroad-map-name');
     name.value = 'Place 2';
     fire(browser, name, 'input');
-    assert.equal(document.getElementById('sageroad-map-found'), null);
+    assert.equal(page.marks[2].source, null);
     fire(browser, document.querySelector('[data-tool="place"]'), 'click');
     clickMap(browser, page, [200, 100]);
     assert.deepEqual(page.marks.filter((mark) => mark.kind === 'place').map((mark) => mark.name), ['Place 2', 'Place 3']);

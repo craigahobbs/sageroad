@@ -13,13 +13,12 @@ async function run(argv) {
 
 // The command line's usage
 const usage = `\
-usage: plan auto <site.json> <plan.json> [--model MODEL] [--fresh] [--fetch] [options]
+usage: plan auto <site.json> <plan.json> [--fetch] [options]
        plan site <site.json> <plan.json> [--fetch]
        plan options <plan.json> [options]
        plan route <plan.json> -n NAME [-v X,Y]... [options]
 
   auto      Plan a road by procedure - its site, options, and descriptions - as the SageRoad application does
-            (without a model)
   site      Create a road plan model's site from a road site model - its topography (USGS lidar terrain),
             georeference, start and end points, features, and topographic map image
   options   Engineer a road plan model's standard options - the road that follows its existing roads, an

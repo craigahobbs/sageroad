@@ -27,54 +27,34 @@ export function siteRoad(site, name, points) {
 }
 
 
-// Get a test site's latitude and longitude of a plan point (rounded to ten-millionths of a degree, as the marks that a
-// plan finds are)
+// Get a test site's latitude and longitude of a plan point (rounded to ten-millionths of a degree, as the marks that
+// are drawn on a plan's map are)
 export function siteLatLong(site, x, y) {
     const [latitude, longitude] = layoutLatLong(siteLayout(site), x, y);
     return {'latitude': Math.round(latitude * 1e7) / 1e7, 'longitude': Math.round(longitude * 1e7) / 1e7};
 }
 
 
-// The notes question's answer, with overrides
-export function notesAnswer(members = {}) {
-    return {
-        'purpose': 'A road.', 'width': null, 'surface': null, 'maxGrade': null, 'minRadius': null, 'bridgeFill': null, 'ruleOutRoads': [],
-        'avoid': [], 'passThrough': [], 'unhandled': [], ...members
-    };
-}
-
-
-// Run the "auto" command for a site (its file, "site.json" - or, if "site" is null, the file as it is) - "answers" are
-// the model's: its notes answer ("notes"), and each place's answers by its name (an area's answer and its closer
-// answer, or a point's answer). Returns the tools' input and output functions object (testIo), with the command's exit
-// "code", the model's "asks", the written "plan" (and its "descriptions" - the plan's description's lines, and each
-// option's, under their headings), and the plan config file's "site".
-export async function runAuto(
-    site, {args = [], answers = {}, roads = [], elevation = valley, mapImage = pngBytes, io = null, status = false} = {}
-) {
+// Run the "auto" command for a site (its file, "site.json" - or, if "site" is null, the file as it is). Returns the
+// tools' input and output functions object (testIo), with the command's exit "code", the written "plan" (and its
+// "descriptions" - the plan's description's lines, and each option's, under their headings), and the plan config
+// file's "site".
+export async function runAuto(site, {args = [], roads = [], elevation = valley, io = null, status = false} = {}) {
     const autoIo = io ?? testIo({
         'images': {[item.downloadURL]: testImage({elevation})},
         'pages': testPages({'items': [item], roads}),
-        mapImage
+        'mapImage': pngBytes
     });
     if (site !== null) {
         autoIo.files['site.json'] = JSON.stringify(site);
     }
     autoIo.output.length = 0;
-    autoIo.asks = [];
-    autoIo.renderPng = () => pngBytes;
 
     // The plan's statuses - what it's doing, as it's made
     autoIo.statuses = [];
     if (status) {
         autoIo.status = (text, step) => Promise.resolve(autoIo.statuses.push(`${step}: ${text}`));
     }
-    autoIo.ask = ({model, question, images, schema}) => {
-        const place = question.match(/must (?:avoid|pass through): "([^"]*)"/)?.[1] ?? null;
-        const key = place === null ? 'notes' : `${place}${question.includes('first estimate') ? ':closer' : ''}`;
-        autoIo.asks.push({model, key, 'images': images.length, 'members': Object.keys(schema.properties).length});
-        return key in answers ? Promise.resolve(answers[key]) : Promise.reject(new Error(`The model "${model}" failed (no ${key})`));
-    };
     const code = await cliMain(['auto', 'site.json', 'plans/road.json', ...args], autoIo);
     const plan = code === 0 ? JSON.parse(autoIo.files['plans/road.json']) : null;
     const descriptions = plan === null ? null : [
