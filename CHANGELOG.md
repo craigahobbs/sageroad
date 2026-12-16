@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.1.0 (2026-12-16)
+
+- [2d370f9](https://github.com/craigahobbs/sageroad/commit/2d370f9) - Make the web site's application SageRoad's - make run serves it, the gate checks it, and the README leads with it
+
+- [6101e91](https://github.com/craigahobbs/sageroad/commit/6101e91) - Make the web site's application work offline, and installable
+
+- [3506cf8](https://github.com/craigahobbs/sageroad/commit/3506cf8) - Stage the planning tools in the web site, so the site's application runs plans
+
+- [ef453a9](https://github.com/craigahobbs/sageroad/commit/ef453a9) - Remove the notes inference and the Ollama model pages - a plan's config says what its road must do
+
 ## 1.0.10 (2026-11-25)
 
 - [3da42d9](https://github.com/craigahobbs/sageroad/commit/3da42d9) - Update the application to chisel 2.6

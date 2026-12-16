@@ -4,7 +4,11 @@ import unittest
 import unittest.mock
 
 from sageroad.__main__ import main as main_main
-from sageroad.main import main
+from sageroad.main import MOVED_NOTICE, main
+
+
+# The command line's first lines - the notice that SageRoad is a web application now, and where it serves
+SERVING = f'{MOVED_NOTICE}\nsageroad: Serving at http://127.0.0.1:8080/ ...\n'
 
 
 class TestMain(unittest.TestCase):
@@ -43,7 +47,7 @@ class TestMain(unittest.TestCase):
             serve_args, serve_kwargs = mock_serve.call_args
             application_wrap = serve_args[0]
             self.assertDictEqual(serve_kwargs, {'host': '127.0.0.1', 'port': 8080})
-            self.assertEqual(stdout.getvalue(), 'sageroad: Serving at http://127.0.0.1:8080/ ...\n')
+            self.assertEqual(stdout.getvalue(), SERVING)
             self.assertEqual(logging.getLogger('waitress.queue').level, logging.ERROR)
 
             # A request that succeeds isn't logged
@@ -52,13 +56,13 @@ class TestMain(unittest.TestCase):
             response = application_wrap(environ, lambda status, headers: statuses.append(status))
             self.assertListEqual(statuses, ['200 OK'])
             self.assertIn(b'<html', b''.join(response))
-            self.assertEqual(stdout.getvalue(), 'sageroad: Serving at http://127.0.0.1:8080/ ...\n')
+            self.assertEqual(stdout.getvalue(), SERVING)
 
             # A request that fails is logged
             environ = {'REQUEST_METHOD': 'GET', 'PATH_INFO': '/unknown', 'QUERY_STRING': 'a=1', 'wsgi.url_scheme': 'http'}
             application_wrap(environ, lambda status, headers: statuses.append(status))
             self.assertListEqual(statuses, ['200 OK', '404 Not Found'])
-            self.assertEqual(stdout.getvalue(), 'sageroad: Serving at http://127.0.0.1:8080/ ...\nsageroad: 404 GET /unknown a=1\n')
+            self.assertEqual(stdout.getvalue(), f'{SERVING}sageroad: 404 GET /unknown a=1\n')
 
             # A logged request's control characters are escaped - an escape sequence, and a line of its own
             environ = {
@@ -68,7 +72,7 @@ class TestMain(unittest.TestCase):
             application_wrap(environ, lambda status, headers: statuses.append(status))
             self.assertListEqual(statuses, ['200 OK', '404 Not Found', '404 Not Found'])
             self.assertEqual(
-                stdout.getvalue().splitlines()[2:],
+                stdout.getvalue().splitlines()[3:],
                 ['sageroad: 404 GET /\\x1b]0;title\\x07\\nsageroad: Serving ']
             )
             self.assertEqual(stderr.getvalue(), '')

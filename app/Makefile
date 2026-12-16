@@ -61,10 +61,17 @@ static:
 	cp -R $(VIEWER)/build/app/. $(STATIC)/
 	cp -R $(PLAN)/lib $(STATIC)/plan/
 	rm $(STATIC)/plan/lib/cli.js
+	sed 's|<div id="sageroad">|$(MOVED_NOTICE)&|' $(STATIC)/index.html > $(STATIC)/index.html.tmp && mv $(STATIC)/index.html.tmp $(STATIC)/index.html
 	$(call STATIC_IMPORTS, $(STATIC)/lib/*.js, -e "s|from 'schema-markdown/|from '../schema-markdown/|")
 	$(call STATIC_IMPORTS, $(STATIC)/plan/lib/*.js, -e "s|from '../../viewer/lib/|from '../../lib/|")
 	$(call STATIC_IMPORTS, $(STATIC)/plan/lib/browser/*.js, -e "s|from 'node:buffer'|from './buffer.js'|" \
 		-e "s|from '../../../viewer/lib/|from '../../../lib/|")
+
+
+# The page's notice that SageRoad is a web application now - this package is no longer updated
+MOVED_NOTICE := <p id="sageroad-moved" class="sageroad-update" role="status">SageRoad is now a web application - \
+<a href="https://craigahobbs.github.io/sageroad/viewer/">open it</a>. This package is no longer updated: save your plans to \
+files, and open them there.</p>
 
 
 # Rewrite the imports of staged modules - the modules' files, and the sed expressions

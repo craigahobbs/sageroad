@@ -13,6 +13,13 @@ import waitress
 from .app import SageRoad
 
 
+# The notice that SageRoad is a web application now
+MOVED_NOTICE = (
+    'sageroad: SageRoad is now a web application, at https://craigahobbs.github.io/sageroad/viewer/ - it works offline, '
+    'and this package is no longer updated. Save your plans to files, and open them there.'
+)
+
+
 def main(argv=None):
     """
     The sageroad command-line script main entry point
@@ -63,7 +70,8 @@ def main(argv=None):
         webbrowser_thread.daemon = True
         webbrowser_thread.start()
 
-    # Serve the application
+    # Serve the application - SageRoad is a web application now, so this package is no longer updated
     if not args.quiet:
+        print(MOVED_NOTICE)
         print(f'sageroad: Serving at {url} ...')
     server.run()

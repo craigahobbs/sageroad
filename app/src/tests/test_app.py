@@ -60,8 +60,16 @@ class TestApp(unittest.TestCase):
         loads = re.findall(r'(?:href|src)="([^"]+)"', page)
         imports = re.findall(r'"(\./[^"]+\.js)"', page)
         self.assertIn('lib/app.js', loads)
+
+        # The page says SageRoad is a web application now - this package is no longer updated
+        self.assertIn(
+            '<p id="sageroad-moved" class="sageroad-update" role="status">SageRoad is now a web application - '
+            '<a href="https://craigahobbs.github.io/sageroad/viewer/">open it</a>. This package is no longer updated: '
+            'save your plans to files, and open them there.</p><div id="sageroad">',
+            page
+        )
         self.assertIn('./plan/lib/browser/buffer.js', imports)
-        loaded = [url for url in loads + imports if not url.startswith('data:')]
+        loaded = [url for url in loads + imports if not url.startswith(('data:', 'https://craigahobbs.github.io/sageroad/viewer/'))]
         self.assertListEqual([url for url in loaded if f'/{url.removeprefix("./")}' not in urls], [])
 
         # The planning tools, and the schema-markdown package
