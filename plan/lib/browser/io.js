@@ -1,6 +1,5 @@
 // io.js - the planning tools' input and output functions in a web browser, and a road's plan made with them
-// (autoPlan) - for the SageRoad application's page. The tools' Node module is the page's import map's ("buffer.js") - a
-// worker has no import map, so the application's staged modules import it by its path.
+// (autoPlan) - for the SageRoad application's page. The tools' one Node module is a stand-in here ("buffer.js").
 //
 // A plan is made in memory - the plan config and the road plan are the page's - and the files of its work directory
 // (its terrain cache) and its map image are in memory, too: the map image is a data URL in the plan. The USGS's

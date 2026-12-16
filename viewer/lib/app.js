@@ -70,9 +70,9 @@ export class SageRoadApp {
         this.printing = false;
         this.debug = window.location.search.includes('debug');
 
-        // Import the planning tools - they run a plan in the browser. The tools are the SageRoad application's and the
-        // project's web site's (the viewer alone doesn't have them), and its page's import map has their Node module.
-        // The runs' files are kept - the terrain cache - so a plan run again doesn't fetch them again.
+        // Import the planning tools - they run a plan in the browser. The tools are the project's web site's (the viewer
+        // alone doesn't have them). The runs' files are kept - the terrain cache - so a plan run again doesn't fetch
+        // them again.
         this.importPlan = () => import('../../plan/lib/browser/io.js');
         this.runFiles = new Map();
         this.planValues = new WeakMap();

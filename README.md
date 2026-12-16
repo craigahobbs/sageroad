@@ -1,9 +1,6 @@
 # SageRoad
 
-[![PyPI - Status](https://img.shields.io/pypi/status/sageroad)](https://pypi.org/project/sageroad/)
-[![PyPI](https://img.shields.io/pypi/v/sageroad)](https://pypi.org/project/sageroad/)
 [![GitHub](https://img.shields.io/github/license/craigahobbs/sageroad)](https://github.com/craigahobbs/sageroad/blob/main/LICENSE)
-[![PyPI - Python Version](https://img.shields.io/pypi/pyversions/sageroad)](https://pypi.org/project/sageroad/)
 [![Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/badge.svg)](https://craigahobbs.github.io/responsible-maintenance/)
 
 SageRoad engineers low-volume roads (driveways, rural access roads, and forest roads) on USGS lidar
@@ -40,9 +37,9 @@ and saves their files, and it keeps the recent files in the browser's storage.
   with the new version.
 
 SageRoad was a Python package (`pip install sageroad`) that served the application on your
-computer - it's no longer updated. Its plans are files, so open them in the web application. The
-plans its page kept in your browser's storage aren't the web application's - open them in the
-package's page, and save them to files, first.
+computer - it's no longer updated, and it's archived on PyPI. Its plans are files, so open them in
+the web application. The plans its page kept in your browser's storage aren't the web
+application's - open them in the package's page, and save them to files, first.
 
 
 ## Your first road
@@ -366,7 +363,7 @@ page, too.
 
 SageRoad's development runs from a clone of its repository, on macOS, Linux, and Windows. It needs
 `make`, `git`, and `curl` (or `wget`), [Node.js](https://nodejs.org/en/download) 22.22 or later (an
-up-to-date 22, 24, or 26), and [Python](https://www.python.org/downloads/) 3.11 or later:
+up-to-date 22, 24, or 26) - and, for `make changelog`, [Python](https://www.python.org/downloads/) 3:
 
 - **macOS** - the Xcode Command Line Tools have `make` and `git` (`xcode-select --install`), and
   Node.js has an installer (or `brew install node`, with [Homebrew](https://brew.sh)).
@@ -379,12 +376,11 @@ up-to-date 22, 24, or 26), and [Python](https://www.python.org/downloads/) 3.11 
 
 ```
 make run          # run the web application from the repository (the staged web site), in the browser
-make commit       # the pre-commit gate: the viewer's, the planning tools', and the application's tests and lint
+make commit       # the pre-commit gate: the viewer's and the planning tools' tests and lint, and the site's checks
 make test         # run the unit tests (TEST=name runs the viewer's and the planning tools' tests of a name)
-make lint         # run simple-esm-lint on the viewer and the planning tools, and pylint on the application
+make lint         # run simple-esm-lint on the viewer and the planning tools
 make site         # stage the project's web site (build/gh-pages/)
 make changelog    # update the changelog (CHANGELOG.md) with the commits since its last
-make publish      # publish the application's package to PyPI
 make clean        # remove the build directories
 ```
 
@@ -395,7 +391,6 @@ top-level makefile delegates to the project's subprojects - run `make` in one fo
 | --- | --- |
 | [viewer/](https://github.com/craigahobbs/sageroad/tree/main/viewer) | The SageRoad viewer - the web application, the road plan model (its schema, validation, earthwork, and cost analysis), and a command line (`bin/sageroad.js`) that prints a plan's analysis and the model documentation. JavaScript, developed using [javascript-build](https://github.com/craigahobbs/javascript-build#readme) - see its [README](https://github.com/craigahobbs/sageroad/blob/main/viewer/README.md). |
 | `plan/` | The planning tools - the site's USGS lidar terrain and features, road engineering, and a plan's run (`auto`) - which the application runs in the browser, and a command line for their development (`bin/plan.js`). JavaScript, developed using [javascript-build](https://github.com/craigahobbs/javascript-build#readme). |
-| `app/` | The SageRoad application - a Python package (`sageroad`), developed using [python-build](https://github.com/craigahobbs/python-build#readme). Its command line, `sageroad`, serves the front end (the viewer's application and the planning tools, staged in the package) with a [chisel](https://github.com/craigahobbs/chisel#readme) back end - to this computer only. |
 | `example/` | The example - its road site model, and its plan |
 
 The planning tools' command line - `node plan/bin/plan.js site`, `options`, `route`, and `auto` -
@@ -408,17 +403,15 @@ is the repository guide for Claude Code.
 `make site` stages the project's web site in `build/gh-pages/`: this README at its root (rendered by
 `index.html`, a [MarkdownUp](https://github.com/craigahobbs/markdown-up#readme) page), the example
 plan, the viewer in `viewer/`, and the planning tools in `plan/lib/` - the site's application runs a
-plan, as the package's does. The site's application works offline, and it's installable: its service
+plan. The site's application works offline, and it's installable: its service
 worker (`sw.js`) caches the application's files, and a new version of the site is the page's update
 notice. The site's staging checks it - its links and imports are the site's, and it loads nothing
 from the internet but the USGS's services. `make gh-pages` runs the pre-commit gate, stages the site, and
 updates a checkout of the repository's `gh-pages` branch in `../sageroad.gh-pages` - commit and push it
 there to publish (GitHub Pages serves the branch).
 
-`make publish` runs the pre-commit gate, builds the package, and uploads it to PyPI (with
-[twine](https://twine.readthedocs.io/) - it asks for a PyPI API token, or reads one from `~/.pypirc`).
-It publishes only from a working tree without changes. The package's version is
-`app/pyproject.toml`'s, and `make changelog` updates `CHANGELOG.md`.
+SageRoad's version is the viewer's and the planning tools' (their `package.json`), and `make
+changelog` updates `CHANGELOG.md`.
 
 The published viewer is the viewer's complete source - including the earthwork and cost model - and
 the site is public. Road plans and map images are user data: don't add them to the site unless
