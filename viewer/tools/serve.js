@@ -1,8 +1,9 @@
 // serve.js - serve a directory's files to this computer's web browser - the viewer application and a road plan
 //
-// usage: node tools/serve.js <directory> [port] [--plan <plan.json>] [--open]
+// usage: node tools/serve.js <directory> [port] [--plan <plan.json>] [--page <path>] [--open]
 //
 //   --plan <plan.json>   also serve the road plan's directory, as "plan/" - the plan and its map image
+//   --page <path>        the application's page, in the directory (default is the directory's root)
 //   --open               open the application (and the road plan) in the web browser
 
 import {basename, dirname, extname, join, normalize, sep} from 'node:path';
@@ -43,11 +44,15 @@ function main(argv) {
     // The arguments
     const args = [];
     let plan = null;
+    let page = '';
     let open = false;
     for (let ixArg = 0; ixArg < argv.length; ixArg++) {
         const arg = argv[ixArg];
         if (arg === '--plan' && ixArg + 1 < argv.length) {
             plan = argv[ixArg + 1];
+            ixArg += 1;
+        } else if (arg === '--page' && ixArg + 1 < argv.length) {
+            page = argv[ixArg + 1];
             ixArg += 1;
         } else if (arg === '--open') {
             open = true;
@@ -57,7 +62,7 @@ function main(argv) {
     }
     const [directory, port = '8080'] = args;
     if (directory === undefined || args.length > 2 || directory.startsWith('-') || !/^\d+$/.test(port)) {
-        process.stderr.write('usage: node tools/serve.js <directory> [port] [--plan <plan.json>] [--open]\n');
+        process.stderr.write('usage: node tools/serve.js <directory> [port] [--plan <plan.json>] [--page <path>] [--open]\n');
         return 1;
     }
 
@@ -103,7 +108,7 @@ function main(argv) {
     server.listen(Number(port), '127.0.0.1', () => {
         // The application's URL - with the road plan to view, if there is one
         const planFile = plan !== null ? encodeURIComponent(basename(plan)).replace(/'/g, '%27') : null;
-        const url = `http://127.0.0.1:${port}/${planFile !== null ? `#var.vFile='plan%2F${planFile}'` : ''}`;
+        const url = `http://127.0.0.1:${port}/${page}${planFile !== null ? `#var.vFile='plan%2F${planFile}'` : ''}`;
         process.stdout.write(`Serving "${directory}" at ${url} (Ctrl-C to stop)\n`);
 
         // Open it in the web browser - if the browser's command can't be run, the URL above is opened by hand

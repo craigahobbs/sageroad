@@ -2,7 +2,8 @@
 #
 #   viewer/  The SageRoad viewer - a JavaScript web application (javascript-build)
 #   plan/    The planning tools - JavaScript (javascript-build)
-#   app/     The SageRoad application - a Python package that serves the viewer and the planning tools (python-build)
+#   app/     The SageRoad Python package - it served the viewer and the planning tools (python-build) - no longer
+#            maintained: SageRoad is the web site's application
 
 .DEFAULT_GOAL := help
 
@@ -15,8 +16,8 @@ SUBMAKE = @$(MAKE) --no-print-directory -C $(1) $(2)
 help:
 	@echo "usage: make [changelog|clean|commit|gh-pages|lint|publish|run|site|superclean|test]"
 	@echo ""
-	@echo "  make run          Run the SageRoad application, in the browser - open, make, run, and save plans"
-	@echo "  make commit       Run the viewer's, the planning tools', and the application's tests and lint"
+	@echo "  make run          Run the SageRoad web application from the repository (the staged web site)"
+	@echo "  make commit       Run the tests and lint, and stage and check the web site"
 	@echo "  make test         Run the tests (TEST=<name> runs the viewer's and the planning tools' tests of a name)"
 	@echo "  make lint         Lint the viewer, the planning tools, and the application"
 	@echo "  make site         Stage the project's web site (build/gh-pages/)"
@@ -26,20 +27,24 @@ help:
 
 
 # The pre-commit gate, and its parts - the viewer's (tests, lint, documentation, and 100% coverage), the planning
-# tools' (tests and lint), and the application's (tests, lint, and 100% coverage)
+# tools' (tests and lint), and the Python package's (tests, lint, and 100% coverage) - and the gate stages the web
+# site, which checks it
 .PHONY: commit test lint
 commit test lint:
 	$(call SUBMAKE,viewer,$@)
 	$(call SUBMAKE,plan,$@)
 	$(if $(TEST),,$(call SUBMAKE,app,$@))
+	$(if $(filter commit,$@),@$(MAKE) --no-print-directory site)
 	@if [ -n "$$(git status --porcelain app/src/sageroad/static 2>/dev/null)" ]; then \
 		echo 'note: the application front end (app/src/sageroad/static/) changed - commit it with its sources'; fi
 
 
-# Run the SageRoad application, in the browser
+# Run the SageRoad web application from the repository - the staged web site, served to this computer (the site's
+# service worker caches it - a change is the page's update notice). Its port isn't the Python package's (8080), so
+# the site's service worker isn't the package page's.
 .PHONY: run
-run:
-	@$(MAKE) --no-print-directory -C app run
+run: site
+	node viewer/tools/serve.js build/gh-pages 8090 --page viewer/ --open
 
 
 # Stage the project's web site - the documentation at its root (index.html renders README.md), the example plan, the

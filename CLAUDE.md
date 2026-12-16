@@ -42,7 +42,7 @@ views. `index.html` renders this project's README on its web site.
 make commit                       # the pre-commit gate: the subprojects' tests and lint (at 100% coverage)
 make test [TEST=name]             # the subprojects' unit tests (TEST runs the viewer's and planning tools' of a name)
 make lint                         # simple-esm-lint (the viewer and the planning tools) and pylint (the application)
-make run                          # run the application, in the browser - open, make, run, view, and save plans
+make run                          # run the web application from the repository (the staged web site), in the browser
 make site                         # stage the web site (build/gh-pages/): README, example, viewer/, plan/lib/, and sw.js
 make changelog                    # update the changelog (CHANGELOG.md) with the commits since its last
 make publish                      # publish the application's package to PyPI (after the gate, from a clean tree)

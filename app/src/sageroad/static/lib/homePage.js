@@ -259,8 +259,8 @@ export class HomePage {
             this.tools ??= await app.importPlan();
         } catch {
             if (!this.closed) {
-                document.getElementById('sageroad-run-message').textContent = 'A plan is run by the SageRoad application - this ' +
-                    'page doesn\'t have its planning tools. Install it ("pip install sageroad"), and run "sageroad".';
+                document.getElementById('sageroad-run-message').textContent = 'A plan is run by the SageRoad web application ' +
+                    '(craigahobbs.github.io/sageroad/viewer/) - this page is the viewer alone, without the planning tools.';
             }
             return;
         }

@@ -9,46 +9,45 @@
 SageRoad engineers low-volume roads (driveways, rural access roads, and forest roads) on USGS lidar
 terrain, and views the resulting road grading plans in 3D.
 
-The SageRoad application runs in your web browser. Make a plan - the road's start and end points (their
-latitudes and longitudes), and its design criteria - and run it: SageRoad builds the site from the USGS 3D
-Elevation Program's 1 meter lidar terrain, engineers the road's options from the start point to the
-end point, and costs them. Then view the options' report and 3D views, draw what the road must avoid
-or pass through on the site's map and run the plan again, and save it to a file.
+**[Open SageRoad](https://craigahobbs.github.io/sageroad/viewer/)** - it's a web application, so
+there's nothing to install, and it works offline. Make a plan - the road's start and end points
+(their latitudes and longitudes), and its design criteria - and run it: SageRoad builds the site
+from the USGS 3D Elevation Program's 1 meter lidar terrain, engineers the road's options from the
+start point to the end point, and costs them. Then view the options' report and 3D views, draw what
+the road must avoid or pass through on the site's map and run the plan again, and save it to a file.
 
 **[View the example road plan](https://craigahobbs.github.io/sageroad/viewer/#url=../example/example.json)** - an access road up a hill, with its road options' report,
-3D views, and 3D explorer - in the SageRoad viewer, on this project's web site. There's nothing to
-install. See The example, below.
+3D views, and 3D explorer. See The example, below.
 
 [![The example road plan's 3D views](https://craigahobbs.github.io/sageroad/example/screenshot.png)](https://craigahobbs.github.io/sageroad/viewer/#url=../example/example.json)
 
-The application needs only Python 3.11 or later. A site must be in the United States, where the USGS
-has 1 meter lidar terrain.
+A site must be in the United States, where the USGS has 1 meter lidar terrain.
 
 
-## Installing
+## Using SageRoad
 
-The application is a Python package - it needs [Python](https://www.python.org/downloads/) 3.11 or
-later. Install it from [PyPI](https://pypi.org/project/sageroad/), in a virtual environment:
+SageRoad is a web application, on this project's web site:
+[craigahobbs.github.io/sageroad/viewer/](https://craigahobbs.github.io/sageroad/viewer/). It runs in
+a current Chrome, Edge, Firefox, or Safari, and your plans stay on your computer - the page opens
+and saves their files, and it keeps the recent files in the browser's storage.
 
-```
-python3 -m venv sageroad-venv
-sageroad-venv/bin/pip install sageroad
-sageroad-venv/bin/sageroad
-```
+- **Offline** - once you've opened it, SageRoad works offline: its page, your plans, and a run of a
+  plan whose site's data it has. A plan's first run (or a run after its site's points, units,
+  margin, or spacing change) fetches the site's data from the USGS, so it needs the internet.
+- **Install it** - your browser may install SageRoad as an application, with its own window and
+  icon (Chrome and Edge do, from the address bar, and Safari does, with File > Add to Dock).
+- **Updates** - when a new version of SageRoad is ready, the page says so - **Update** reloads it
+  with the new version.
 
-On Windows, the virtual environment's commands are `sageroad-venv\Scripts\pip` and
-`sageroad-venv\Scripts\sageroad` (and `py -m venv sageroad-venv` makes it). `sageroad` opens the application
-in your web browser (Ctrl-C stops it - `sageroad -h` lists its options). To update it, run the same
-`pip install` with `--upgrade`.
-
-The application runs offline - its page and its planning tools are the package's - except for the
-USGS's site data, which a plan's first run (or a run after its site's points, units, margin, or
-spacing change) fetches.
+SageRoad was a Python package (`pip install sageroad`) that served the application on your
+computer - it's no longer updated. Its plans are files, so open them in the web application. The
+plans its page kept in your browser's storage aren't the web application's - open them in the
+package's page, and save them to files, first.
 
 
 ## Your first road
 
-1. Run the application (`sageroad-venv/bin/sageroad`), and choose **New Plan**.
+1. [Open SageRoad](https://craigahobbs.github.io/sageroad/viewer/), and choose **New Plan**.
 2. Give the plan a title, and its start and end points - copy each point's latitude and longitude from
    a map (Google Maps, say), and paste them into its latitude. Write the road's notes (what it's
    for), and set its design criteria - its width, surface, and maximum grade, say (see The plan's
@@ -62,8 +61,7 @@ spacing change) fetches.
 
 ## The SageRoad application
 
-`sageroad` runs the application (or `make run`, in a clone of the repository), and opens it in your web
-browser (`Ctrl-C` stops it). Its home page:
+The application's home page:
 
 - **Open Plan** - choose or drop a plan's JSON file (and its source map image, to show it in the
   report). The files stay on your computer - they're kept in the browser's storage, and the home
@@ -268,19 +266,16 @@ The explorer's URL keeps its view, so it can be reloaded or shared.
 
 ### Viewing a road plan
 
-The application views a road plan that's opened, or made by a run. The viewer is also a web site,
-[craigahobbs.github.io/sageroad/viewer/](https://craigahobbs.github.io/sageroad/viewer/) (see
-Publishing, below), that views plans without installing anything:
+The application views a road plan that's opened, or made by a run:
 
-- **Open a local plan** - on the viewer's home page, select or drop the plan's JSON file (and its
-  source map image, to show it in the report). Local files stay on your computer - they're kept in
-  the browser's storage, so the plan's URL works after a reload, and the home page lists the recent
+- **Open a local plan** - on the home page, select or drop the plan's JSON file (and its source map
+  image, to show it in the report). Local files stay on your computer - they're kept in the
+  browser's storage, so the plan's URL works after a reload, and the home page lists the recent
   plans.
 - **View a plan URL** - `viewer/#url=<plan.json URL>` (the URL is relative to the viewer). The plan's
   map image is relative to the plan's URL. Plans hosted on another site must allow cross-origin
   requests (CORS).
-- **View the example** - the web site's viewer has a link to the example on its home
-  page.
+- **View the example** - the home page has a link to the example (it isn't kept offline).
 
 The viewer validates every plan it loads against the road plan model (see The road plan model, below), and
 reports the first problem it finds.
@@ -383,7 +378,7 @@ up-to-date 22, 24, or 26), and [Python](https://www.python.org/downloads/) 3.11 
   `inherit` (`setx MSYS2_PATH_TYPE inherit`, in PowerShell).
 
 ```
-make run          # run the application from the repository, in the browser
+make run          # run the web application from the repository (the staged web site), in the browser
 make commit       # the pre-commit gate: the viewer's, the planning tools', and the application's tests and lint
 make test         # run the unit tests (TEST=name runs the viewer's and the planning tools' tests of a name)
 make lint         # run simple-esm-lint on the viewer and the planning tools, and pylint on the application
