@@ -1,7 +1,7 @@
 # SageRoad Planning Tools
 
 The SageRoad road planning tools - they build a road's site from USGS lidar terrain and engineer its road options. The
-SageRoad application ([../app/](../app/README.md)) runs them in the browser. The tools are JavaScript (ES modules in
+SageRoad web application runs them in the browser. The tools are JavaScript (ES modules in
 `lib/`) built with [javascript-build](https://github.com/craigahobbs/javascript-build#readme), and they use the
 [SageRoad viewer](../viewer/README.md)'s road plan model. See the project's [README](../README.md).
 

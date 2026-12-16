@@ -3,7 +3,8 @@
 SageRoad engineers low-volume roads on USGS lidar terrain and views the resulting road plan models in
 a printable report with 3D views. See [README.md](README.md) for the user-facing overview.
 
-The project is three subprojects, and the top-level makefile delegates to them:
+The project is two subprojects, and the top-level makefile delegates to them - SageRoad is their web application, on
+the project's web site:
 
 - **The viewer** (`viewer/`, JavaScript, [javascript-build](https://github.com/craigahobbs/javascript-build#readme)) -
   the web application (report, plan and profile views, 3D views, and 3D explorer), the road plan model (its Schema
@@ -17,20 +18,20 @@ The project is three subprojects, and the top-level makefile delegates to them:
   `plan/lib/auto.js`). `plan/bin/plan.js` is their command line, for development only - `site`, `options`, `route`,
   and `auto`. See [plan/README.md](plan/README.md).
 
-- **The application** (`app/`, Python, [python-build](https://github.com/craigahobbs/python-build#readme)) - the
-  `sageroad` package: its command line (`sageroad`, `make run`) serves the front end - the viewer's application and the
-  planning tools, which `make -C app static` stages in the package - with a
-  [chisel](https://github.com/craigahobbs/chisel#readme) back end (`app/src/sageroad/app.py`) that's only the front
-  end's statics, for now. The front end does the work in the browser: its home page opens a plan (file dialog) or
-  makes a new one (a config form made from the model's types - `viewer/lib/form.js`), shows the loaded plan - its
-  config, and its road options - runs it with `plan/lib/browser/io.js` (`planRoad` - the run's procedure, `autoPlan`,
-  with a browser's input and output functions, in a worker - `plan/lib/browser/worker.js` - so the page stays responsive),
-  and saves it to a file. A plan is its config (a road site model) and, once
-  it's run, its road options (a road plan model with the config as its `site` member) - a plan without road options
-  is its config's file. The tools' modules stay importable in a browser: a Node module they import needs a stand-in in
-  `plan/lib/browser/` and the page's import map (`viewer/index.html`) - and, since a worker has no import map, a rewrite
-  of the staged modules' imports (`app/Makefile`'s `static`, checked by an app test). See
-  [app/README.md](app/README.md).
+**The application** is the project's web site's (`make site` stages it in `build/gh-pages/` - the viewer's application
+in `viewer/`, and the planning tools in `plan/lib/` - and `make gh-pages` publishes it, at
+https://craigahobbs.github.io/sageroad/viewer/). It's static - there's no back end - and it does the work in the
+browser: its home page opens a plan (file dialog) or makes a new one (a config form made from the model's types -
+`viewer/lib/form.js`), shows the loaded plan - its config, and its road options - runs it with
+`plan/lib/browser/io.js` (`planRoad` - the run's procedure, `autoPlan`, with a browser's input and output functions,
+in a worker - `plan/lib/browser/worker.js` - so the page stays responsive), and saves it to a file. A plan is its
+config (a road site model) and, once it's run, its road options (a road plan model with the config as its `site`
+member) - a plan without road options is its config's file. The tools' modules stay importable in a browser: a Node
+module they import needs a stand-in in `plan/lib/browser/`, imported by its path (a worker has no import map), and
+the site's staging rewrites the viewer's imports of the schema-markdown package to its path. The application works
+offline, and installs (its service worker, `sw.js`, and its manifest - see viewer/CLAUDE.md). SageRoad was a Python
+package (`sageroad`, which served the front end) - its last release, 1.1.0, points to the web application, and it's
+archived on PyPI.
 
 `example/` is the example - a plan config (`site.json`, with its marks) and the plan the application made from it
 (`example.json` - one file, with its USGS topographic map image), and the README's screenshot of its report's 3D
@@ -39,13 +40,12 @@ views. `index.html` renders this project's README on its web site.
 ## Commands
 
 ```sh
-make commit                       # the pre-commit gate: the subprojects' tests and lint (at 100% coverage)
+make commit                       # the pre-commit gate: the subprojects' tests and lint (at 100% coverage), and make site
 make test [TEST=name]             # the subprojects' unit tests (TEST runs the viewer's and planning tools' of a name)
-make lint                         # simple-esm-lint (the viewer and the planning tools) and pylint (the application)
+make lint                         # simple-esm-lint (the viewer and the planning tools)
 make run                          # run the web application from the repository (the staged web site), in the browser
 make site                         # stage the web site (build/gh-pages/): README, example, viewer/, plan/lib/, and sw.js
 make changelog                    # update the changelog (CHANGELOG.md) with the commits since its last
-make publish                      # publish the application's package to PyPI (after the gate, from a clean tree)
 ```
 
 Run `make` in `viewer/` or `plan/` for a subproject's own targets (e.g.
@@ -54,20 +54,18 @@ Run `make` in `viewer/` or `plan/` for a subproject's own targets (e.g.
 ## Responsible Maintenance
 
 This project follows [Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/): 100% unit
-test coverage, minimal total dependencies, pedantic static analysis, and no unused code. The javascript-build and
-python-build skills say how each is carried out here - read them before running tests, lint, or coverage, changing a
-makefile, adding or upgrading a dependency, optimizing or simplifying code, or preparing a release:
-[`../javascript-build/SKILL.md`](../javascript-build/SKILL.md) and
-[`../python-build/SKILL.md`](../python-build/SKILL.md) if those files exist, otherwise
-[https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md](https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md) and
-[https://raw.githubusercontent.com/craigahobbs/python-build/main/SKILL.md](https://raw.githubusercontent.com/craigahobbs/python-build/main/SKILL.md).
-After a meaningful code change, run their profile-guided optimization loop and then their simplification loop - this
+test coverage, minimal total dependencies, pedantic static analysis, and no unused code. The javascript-build skill
+says how each is carried out here - read it before running tests, lint, or coverage, changing a makefile, adding or
+upgrading a dependency, optimizing or simplifying code, or preparing a release:
+[`../javascript-build/SKILL.md`](../javascript-build/SKILL.md) if that file exists, otherwise
+[https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md](https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md).
+After a meaningful code change, run its profile-guided optimization loop and then its simplification loop - this
 project's own procedure ("Performance work", below, and viewer/CLAUDE.md's) takes precedence here.
 
 ## Conventions
 
-- Run `make commit` before committing; it must pass - the viewer, the planning tools (`plan/`), and the application
-  (`app/`) with 100% coverage and every lint clean.
+- Run `make commit` before committing; it must pass - the viewer and the planning tools (`plan/`) with 100% coverage
+  and every lint clean, and the web site's staging's checks.
 - Commit directly on `main`. Commit messages: a short imperative subject, then a body of bullets
   (or a paragraph) explaining what changed and why.
 - The road plan model stays defined, validated, and documented with Schema Markdown (see viewer/CLAUDE.md), and the
@@ -108,13 +106,9 @@ project's own procedure ("Performance work", below, and viewer/CLAUDE.md's) take
 - Keep the README's viewer section and key table in sync with the viewer's controls.
 - A road site model and a road plan model are each a JSON file of any name - there's no file naming convention
   (no `.site.json`).
-- The application's front end (`app/src/sageroad/static/`) is generated (`make -C app static`) and committed, so the
-  package builds from the repository without Node.js - commit it with the viewer and planning tool changes that
-  regenerate it (`make commit` does), and don't edit it by hand. The front end loads nothing from the internet but
-  the USGS's services (an app test checks). The Python package is no longer maintained - SageRoad is the web site's
-  application (`make site` stages and checks it, and `make commit` runs it). The package's last release, 1.1.0, says
-  so: its PyPI page (`app/PYPI.md`, its own readme), its page's notice, and its command line. `app/` is to be removed
-  once that release is published and the project is archived on PyPI.
+- The application loads nothing from the internet but the USGS's services (the site's staging checks -
+  `viewer/lib/webSite.js`). SageRoad's version is the viewer's and the planning tools' `package.json` (keep them the
+  same), and `make changelog` updates the repository's changelog (CHANGELOG.md).
 - Road plan files and their work directories (`*.work/`, git-ignored) usually live outside the repo - they're user
   data, so don't add them to the repo or the web site.
 

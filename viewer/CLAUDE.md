@@ -35,8 +35,7 @@ make run FILE=<plan.json>    # view a plan in the browser
 - Number formatting is `toFixed`'s (`fixed`/`fixedTrim`/`px` in `format.js`), and `round` is
   `Math.round(x * 10 ** d) / 10 ** d` - the drawings and the command line's output depend on them.
 - `index.html` preloads every application module (a unit test checks the list) - add a `modulepreload` link with a new
-  module. Its import map resolves the `schema-markdown` package, which `make app` stages next to `lib/` - and, for the
-  SageRoad application (`../app/`), the planning tools' Node module and their imports of the viewer's modules. The home
+  module. Its import map resolves the `schema-markdown` package, which `make app` stages next to `lib/`. The home
   page (`homePage.js`) opens a plan or makes a new one (`EditPage` - the plan config's form), and shows the loaded
   plan (`SageRoadApp.loaded` - its config, and its road options): it runs the plan with the planning tools, which it
   imports (`importPlan` - the viewer alone doesn't have them), clears its road options, and saves it to a file
@@ -54,9 +53,9 @@ make run FILE=<plan.json>    # view a plan in the browser
   site's, every module is imported, and its only web addresses are the USGS's and text), and writes the service worker
   script (`sw.js`, at the site's root - `offline.js` as a classic script, so it has no imports and one export) with the
   site's version, a digest of its files. The page registers it if its element's `data-offline` attribute is its URL
-  (`SageRoadApp.startOffline` - only the site's page has it, so the viewer alone and the package's page aren't
-  cached), and a new version that's waiting is the page's update notice. `offline.js` and `webSite.js` aren't the
-  page's modules - `make app` doesn't stage them.
+  (`SageRoadApp.startOffline` - only the site's page has it, so the viewer alone isn't cached), and a new version
+  that's waiting is the page's update notice. `offline.js` and `webSite.js` aren't the page's modules - `make app`
+  doesn't stage them.
 - simple-esm-lint's `id-length` rule is off (`LINT_ARGS` in the makefile) for the coordinate names `x`, `y`, and `z` -
   other names are two characters or longer.
 - Optimizations must leave the output byte-identical - compare `tools/render.js` output (the report and `--explore`)

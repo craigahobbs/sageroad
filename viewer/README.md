@@ -42,8 +42,8 @@ The source is ES modules in `lib/`, loaded by `index.html`:
 
 The road plan model is defined with [Schema Markdown](https://craigahobbs.github.io/schema-markdown-js/language/) (in
 `model.js`) and validated with the [schema-markdown](https://github.com/craigahobbs/schema-markdown-js#readme) package -
-the viewer validates every plan it loads. The package is the viewer's only dependency: the application serves its
-modules next to its own (`schema-markdown/lib/`), and the page's import map resolves them.
+the viewer validates every plan it loads. The package is the viewer's only dependency: the application's staging puts
+its modules next to its own (`schema-markdown/lib/`), and the page's import map resolves them.
 
 The unit tests (`test/`) run the application in [jsdom](https://github.com/jsdom/jsdom#readme) with a fake clock,
 IndexedDB, `fetch`, and canvas context (`test/appHelpers.js`).

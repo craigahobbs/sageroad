@@ -2,8 +2,8 @@
 #
 #   viewer/  The SageRoad viewer - a JavaScript web application (javascript-build)
 #   plan/    The planning tools - JavaScript (javascript-build)
-#   app/     The SageRoad Python package - it served the viewer and the planning tools (python-build) - no longer
-#            maintained: SageRoad is the web site's application
+#
+# SageRoad is the project's web site's application - the viewer and the planning tools ("make site").
 
 .DEFAULT_GOAL := help
 
@@ -14,34 +14,29 @@ SUBMAKE = @$(MAKE) --no-print-directory -C $(1) $(2)
 
 .PHONY: help
 help:
-	@echo "usage: make [changelog|clean|commit|gh-pages|lint|publish|run|site|superclean|test]"
+	@echo "usage: make [changelog|clean|commit|gh-pages|lint|run|site|superclean|test]"
 	@echo ""
 	@echo "  make run          Run the SageRoad web application from the repository (the staged web site)"
 	@echo "  make commit       Run the tests and lint, and stage and check the web site"
 	@echo "  make test         Run the tests (TEST=<name> runs the viewer's and the planning tools' tests of a name)"
-	@echo "  make lint         Lint the viewer, the planning tools, and the application"
+	@echo "  make lint         Lint the viewer and the planning tools"
 	@echo "  make site         Stage the project's web site (build/gh-pages/)"
 	@echo "  make gh-pages     Update the project's gh-pages branch checkout (../sageroad.gh-pages)"
 	@echo "  make changelog    Update the changelog (CHANGELOG.md) with the commits since its last"
-	@echo "  make publish      Publish the application's package to PyPI (the version is app/pyproject.toml's)"
 
 
-# The pre-commit gate, and its parts - the viewer's (tests, lint, documentation, and 100% coverage), the planning
-# tools' (tests and lint), and the Python package's (tests, lint, and 100% coverage) - and the gate stages the web
-# site, which checks it
+# The pre-commit gate, and its parts - the viewer's (tests, lint, documentation, and 100% coverage) and the planning
+# tools' (tests and lint) - and the gate stages the web site, which checks it
 .PHONY: commit test lint
 commit test lint:
 	$(call SUBMAKE,viewer,$@)
 	$(call SUBMAKE,plan,$@)
-	$(if $(TEST),,$(call SUBMAKE,app,$@))
 	$(if $(filter commit,$@),@$(MAKE) --no-print-directory site)
-	@if [ -n "$$(git status --porcelain app/src/sageroad/static 2>/dev/null)" ]; then \
-		echo 'note: the application front end (app/src/sageroad/static/) changed - commit it with its sources'; fi
 
 
 # Run the SageRoad web application from the repository - the staged web site, served to this computer (the site's
-# service worker caches it - a change is the page's update notice). Its port isn't the Python package's (8080), so
-# the site's service worker isn't the package page's.
+# service worker caches it - a change is the page's update notice). Its port isn't the viewer's (8080), so the site's
+# service worker isn't the viewer's page's.
 .PHONY: run
 run: site
 	node viewer/tools/serve.js build/gh-pages 8090 --page viewer/ --open
@@ -56,18 +51,13 @@ run: site
 # plan's URL (its page element's "data-example" attribute), so its home page links to it.
 #
 # A plan is made in a worker (plan/lib/browser/worker.js), and a worker has no import map - so the site's modules
-# import the schema-markdown package and the planning tools' Node module by their paths.
+# import the schema-markdown package by its path.
 #
 # The site's application works offline, and it's installable: its page links its manifest, and its page element's
 # "data-offline" attribute is its service worker's URL (sw.js, at the site's root, so its scope is the viewer's and
 # the planning tools'). The service worker caches the application's files - the site's staging (tools/webSite.js)
 # checks the site, and writes the service worker script with the site's version (a digest of its files).
 SITE_LINKS := sed -E 's/\]\(([^):\#]*\.md)\#([^)]*)\)/](\#url=\1\&\2)/g; s/\]\(([^):\#]*\.md)\)/](\#url=\1)/g'
-
-# Rewrite an import of the site's modules - the modules' files, and the sed expression
-define SITE_IMPORT
-	for FILE in $(1); do sed "$(2)" "$$FILE" > "$$FILE.tmp" && mv "$$FILE.tmp" "$$FILE"; done
-endef
 
 .PHONY: site
 site:
@@ -88,8 +78,8 @@ site:
 	mkdir -p build/gh-pages/plan/
 	cp -R plan/lib build/gh-pages/plan/
 	rm build/gh-pages/plan/lib/cli.js
-	$(call SITE_IMPORT,build/gh-pages/viewer/lib/*.js,s|from 'schema-markdown/|from '../schema-markdown/|)
-	$(call SITE_IMPORT,build/gh-pages/plan/lib/browser/*.js,s|from 'node:buffer'|from './buffer.js'|)
+	for FILE in build/gh-pages/viewer/lib/*.js; do \
+		sed "s|from 'schema-markdown/|from '../schema-markdown/|" "$$FILE" > "$$FILE.tmp" && mv "$$FILE.tmp" "$$FILE"; done
 	cd viewer && node tools/webSite.js ../build/gh-pages
 
 
@@ -104,21 +94,12 @@ gh-pages: commit
 	touch ../$(notdir $(CURDIR)).gh-pages/.nojekyll
 
 
-# Update the changelog (CHANGELOG.md) - it covers the repository, and it's made by the application's python-build
-# changelog command (simple-git-changelog)
+# Update the changelog (CHANGELOG.md) - it covers the repository, and it's made by the viewer's javascript-build
+# changelog command (simple-git-changelog), which updates the viewer directory's - so it's moved there while it runs
 .PHONY: changelog
 changelog:
-	$(call SUBMAKE,app,changelog)
-
-
-# Publish the application's package to PyPI (python-build's publish command - it builds the package, checks it, and
-# uploads it with twine). It's published after the pre-commit gate, and only from a working tree without changes - the
-# package's front end is the committed one, which the gate stages again.
-.PHONY: publish
-publish: commit
-	@if [ -n "$$(git status --porcelain)" ]; then \
-		echo 'error: the working tree has changes - commit them before publishing'; git status --short; exit 1; fi
-	$(call SUBMAKE,app,publish)
+	mv CHANGELOG.md viewer/CHANGELOG.md
+	$(MAKE) --no-print-directory -C viewer changelog; STATUS=$$?; mv viewer/CHANGELOG.md CHANGELOG.md; exit $$STATUS
 
 
 # Remove the build directories
@@ -126,5 +107,4 @@ publish: commit
 clean superclean:
 	$(call SUBMAKE,viewer,$@)
 	$(call SUBMAKE,plan,$@)
-	$(call SUBMAKE,app,$@)
 	rm -rf build/

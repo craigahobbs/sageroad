@@ -52,7 +52,7 @@ help:
 # Stage the application - the page, its stylesheet, its source modules, and the schema-markdown package's (the page's
 # import map resolves "schema-markdown/" there - its "encode" module isn't the application's). The command line's
 # module, and the web site's staging's and service worker's (the top-level makefile's "site"), aren't part of the
-# application. The SageRoad application's package stages it, too (app/Makefile's "static").
+# application. The project's web site stages it, with the planning tools (the top-level makefile's "site").
 .PHONY: app
 app: build/npm.build
 	rm -rf build/app/
