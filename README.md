@@ -4,6 +4,7 @@
 [![PyPI](https://img.shields.io/pypi/v/sageroad)](https://pypi.org/project/sageroad/)
 [![GitHub](https://img.shields.io/github/license/craigahobbs/sageroad)](https://github.com/craigahobbs/sageroad/blob/main/LICENSE)
 [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/sageroad)](https://pypi.org/project/sageroad/)
+[![Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/badge.svg)](https://craigahobbs.github.io/responsible-maintenance/)
 
 SageRoad engineers low-volume roads (driveways, rural access roads, and forest roads) on USGS lidar
 terrain, and views the resulting road grading plans in 3D.
@@ -400,13 +401,13 @@ page, too.
 ## Development
 
 SageRoad's development runs from a clone of its repository, on macOS, Linux, and Windows. It needs
-`make`, `git`, and `curl` (or `wget`), [Node.js](https://nodejs.org/en/download) 22 or later, and
-[Python](https://www.python.org/downloads/) 3.11 or later:
+`make`, `git`, and `curl` (or `wget`), [Node.js](https://nodejs.org/en/download) 22.22 or later (an
+up-to-date 22, 24, or 26), and [Python](https://www.python.org/downloads/) 3.11 or later:
 
 - **macOS** - the Xcode Command Line Tools have `make` and `git` (`xcode-select --install`), and
   Node.js has an installer (or `brew install node`, with [Homebrew](https://brew.sh)).
 - **Linux** - your distribution's package manager (`sudo apt install make git curl`, say), and
-  Node.js 22 or later - a distribution's own Node.js package may be older.
+  an up-to-date Node.js - a distribution's own Node.js package may be older.
 - **Windows** - the `make` commands need a Unix shell: [MSYS2](https://www.msys2.org/) (run
   `pacman -S --needed make git` in its "MSYS2 UCRT64" terminal), and Node.js's Windows installer. To
   let the MSYS2 terminal find `node`, set the Windows environment variable `MSYS2_PATH_TYPE` to
@@ -416,7 +417,7 @@ SageRoad's development runs from a clone of its repository, on macOS, Linux, and
 make run          # run the application from the repository, in the browser
 make commit       # the pre-commit gate: the viewer's, the planning tools', and the application's tests and lint
 make test         # run the unit tests (TEST=name runs the viewer's and the planning tools' tests of a name)
-make lint         # run ESLint on the viewer and the planning tools, and pylint on the application
+make lint         # run simple-esm-lint on the viewer and the planning tools, and pylint on the application
 make site         # stage the project's web site (build/gh-pages/)
 make changelog    # update the changelog (CHANGELOG.md) with the commits since its last
 make publish      # publish the application's package to PyPI
@@ -428,9 +429,9 @@ top-level makefile delegates to the project's subprojects - run `make` in one fo
 
 | Directory | Contents |
 | --- | --- |
-| [viewer/](https://github.com/craigahobbs/sageroad/tree/main/viewer) | The SageRoad viewer - the web application, the road plan model (its schema, validation, earthwork, and cost analysis), and a command line (`bin/sageroad.js`) that prints a plan's analysis and the model documentation. JavaScript, built with [javascript-build](https://github.com/craigahobbs/javascript-build#readme) - see its [README](https://github.com/craigahobbs/sageroad/blob/main/viewer/README.md). |
-| `plan/` | The planning tools - the site's USGS lidar terrain and features, road engineering, and a plan's run (`auto`) - which the application runs in the browser, and a command line for their development (`bin/plan.js`). JavaScript, built with [javascript-build](https://github.com/craigahobbs/javascript-build#readme). |
-| `app/` | The SageRoad application - a Python package (`sageroad`), built with [python-build](https://github.com/craigahobbs/python-build#readme). Its command line, `sageroad`, serves the front end (the viewer's application and the planning tools, staged in the package) with a [chisel](https://github.com/craigahobbs/chisel#readme) back end - to this computer only. |
+| [viewer/](https://github.com/craigahobbs/sageroad/tree/main/viewer) | The SageRoad viewer - the web application, the road plan model (its schema, validation, earthwork, and cost analysis), and a command line (`bin/sageroad.js`) that prints a plan's analysis and the model documentation. JavaScript, developed using [javascript-build](https://github.com/craigahobbs/javascript-build#readme) - see its [README](https://github.com/craigahobbs/sageroad/blob/main/viewer/README.md). |
+| `plan/` | The planning tools - the site's USGS lidar terrain and features, road engineering, and a plan's run (`auto`) - which the application runs in the browser, and a command line for their development (`bin/plan.js`). JavaScript, developed using [javascript-build](https://github.com/craigahobbs/javascript-build#readme). |
+| `app/` | The SageRoad application - a Python package (`sageroad`), developed using [python-build](https://github.com/craigahobbs/python-build#readme). Its command line, `sageroad`, serves the front end (the viewer's application and the planning tools, staged in the package) with a [chisel](https://github.com/craigahobbs/chisel#readme) back end - to this computer only. |
 | `example/` | The example - its road site model, and its plan |
 
 The planning tools' command line - `node plan/bin/plan.js site`, `options`, `route`, and `auto` -
