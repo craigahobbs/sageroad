@@ -1,110 +1,87 @@
-# SageRoad's top-level makefile - it delegates to the project's subprojects:
-#
-#   viewer/  The SageRoad viewer - a JavaScript web application (javascript-build)
-#   plan/    The planning tools - JavaScript (javascript-build)
-#
-# SageRoad is the project's web site's application - the viewer and the planning tools ("make site").
-
-.DEFAULT_GOAL := help
+# Licensed under the MIT License
+# https://github.com/craigahobbs/sageroad/blob/main/LICENSE
 
 
-# Delegate a target to a subproject - other variables given on the command line (TEST, ...) are passed along by make
-SUBMAKE = @$(MAKE) --no-print-directory -C $(1) $(2)
+# Download javascript-build
+JAVASCRIPT_BUILD_DIR ?= ../javascript-build
+define WGET
+ifeq '$$(wildcard $(notdir $(1)))' ''
+$$(info Downloading $(notdir $(1)))
+$$(shell [ -f $(JAVASCRIPT_BUILD_DIR)/$(notdir $(1)) ] && cp $(JAVASCRIPT_BUILD_DIR)/$(notdir $(1)) . || $(call WGET_CMD, $(1)))
+endif
+endef
+WGET_CMD = if command -v wget >/dev/null 2>&1; then wget -q -c $(1); else curl -f -Os $(1); fi
+$(eval $(call WGET, https://craigahobbs.github.io/javascript-build/Makefile.base))
+$(eval $(call WGET, https://craigahobbs.github.io/javascript-build/jsdoc.json))
 
 
-.PHONY: help
+# The web site is the application (make app)
+GHPAGES_SRC := build/app/
+
+
+# Lint the command lines and the tools, too. The "id-length" rule is off for the coordinate names "x", "y", and "z" -
+# they're the model's.
+LINT_ARGS := --disable id-length bin/ lib/ test/ tools/
+
+
+# Include javascript-build
+USE_JSDOM := 1
+include Makefile.base
+
+
+# The maintainer's own packages are exempt from the minimum release age
+RELEASE_AGE_EXCLUDE := schema-markdown
+
+
+# The local web server's port - not the archived Python package's (8080), so the application's service worker isn't
+# that page's
+PORT ?= 8090
+
+
+clean:
+	rm -rf Makefile.base jsdoc.json
+
+
 help:
-	@echo "usage: make [changelog|clean|commit|gh-pages|lint|run|site|superclean|test]"
-	@echo ""
-	@echo "  make run          Run the SageRoad web application from the repository (the staged web site)"
-	@echo "  make commit       Run the tests and lint, and stage and check the web site"
-	@echo "  make test         Run the tests (TEST=<name> runs the viewer's and the planning tools' tests of a name)"
-	@echo "  make lint         Lint the viewer and the planning tools"
-	@echo "  make site         Stage the project's web site (build/gh-pages/)"
-	@echo "  make gh-pages     Update the project's gh-pages branch checkout (../sageroad.gh-pages)"
-	@echo "  make changelog    Update the changelog (CHANGELOG.md) with the commits since its last"
+	@echo '            [app|run]'
+	@echo ''
+	@echo '  make app                       Stage the application - the web site (build/app/)'
+	@echo '  make run [FILE=<plan.json>]    Run the application in the browser - and view a road plan'
 
 
-# The pre-commit gate, and its parts - the viewer's (tests, lint, documentation, and 100% coverage) and the planning
-# tools' (tests and lint) - and the gate stages the web site, which checks it
-.PHONY: commit test lint
-commit test lint:
-	$(call SUBMAKE,viewer,$@)
-	$(call SUBMAKE,plan,$@)
-	$(if $(filter commit,$@),@$(MAKE) --no-print-directory site)
+# The pre-commit gate stages the application, which checks it
+commit: app
 
 
-# Run the SageRoad web application from the repository - the staged web site, served to this computer (the site's
-# service worker caches it - a change is the page's update notice). Its port isn't the viewer's (8080), so the site's
-# service worker isn't the viewer's page's.
+# Stage the application - the web site (build/app/): its page (static/ - and the redirect page at "viewer/", its old
+# address), its modules (lib/ - but for the command lines' and the staging's, and the service worker's, which isn't a
+# module of the page), the schema-markdown package's modules (but its "encode" module), and the example plan. A plan
+# is made in a worker (lib/plan/browser/worker.js), and a worker has no import map, so the modules' imports of the
+# schema-markdown package are rewritten to its path. The staging (tools/webSite.js) checks the site, and writes its
+# service worker script (sw.js) with the site's version.
+.PHONY: app
+app: build/npm.build
+	rm -rf build/app/
+	mkdir -p build/app/example/ build/app/schema-markdown/
+	cp -R static/. build/app/
+	cp -R lib build/app/
+	rm build/app/lib/cli.js build/app/lib/offline.js build/app/lib/webSite.js build/app/lib/plan/cli.js
+	cp -R node_modules/schema-markdown/lib build/app/schema-markdown/
+	rm build/app/schema-markdown/lib/encode.js
+	for FILE in `find build/app/lib -name '*.js'`; do \
+		PREFIX=`dirname $$FILE | sed -E -e 's#^build/app/##' -e 's#[^/]+#..#g'`; \
+		sed "s#from 'schema-markdown/#from '$$PREFIX/schema-markdown/#" $$FILE > $$FILE.tmp && mv $$FILE.tmp $$FILE; \
+	done
+	cp example/site.json example/example.json example/screenshot.png build/app/example/
+	$(NODE_SHELL) node tools/webSite.js build/app
+
+
+# Run the application in the browser, with a road plan (FILE) to view
 .PHONY: run
-run: site
-	node viewer/tools/serve.js build/gh-pages 8090 --page viewer/ --open
-
-
-# Stage the project's web site - the documentation at its root (index.html renders README.md), the example plan, the
-# viewer application (and its README) in viewer/, and the planning tools' modules in plan/lib/ (but for the command
-# line's, which a browser doesn't load) - so the site's application runs a plan: the site's directories are the
-# repository's, so the application's import of the tools ("../../plan/lib/") and the tools' imports of the viewer's
-# modules ("../../viewer/lib/") are the site's paths. The site's READMEs link to the other Markdown documents as
-# rendered Markdown ("#url=viewer/README.md&<header ID>"), not to the Markdown files. The site's viewer has the example
-# plan's URL (its page element's "data-example" attribute), so its home page links to it.
-#
-# A plan is made in a worker (plan/lib/browser/worker.js), and a worker has no import map - so the site's modules
-# import the schema-markdown package by its path.
-#
-# The site's application works offline, and it's installable: its page links its manifest, and its page element's
-# "data-offline" attribute is its service worker's URL (sw.js, at the site's root, so its scope is the viewer's and
-# the planning tools'). The service worker caches the application's files - the site's staging (tools/webSite.js)
-# checks the site, and writes the service worker script with the site's version (a digest of its files).
-SITE_LINKS := sed -E 's/\]\(([^):\#]*\.md)\#([^)]*)\)/](\#url=\1\&\2)/g; s/\]\(([^):\#]*\.md)\)/](\#url=\1)/g'
-
-.PHONY: site
-site:
-	$(call SUBMAKE,viewer,app)
-	rm -rf build/gh-pages/
-	mkdir -p build/gh-pages/example/
-	cp index.html build/gh-pages/
-	$(SITE_LINKS) README.md > build/gh-pages/README.md
-	cp example/site.json example/example.json example/screenshot.png build/gh-pages/example/
-	cp -R viewer/build/app build/gh-pages/viewer
-	sed -e 's|<div id="sageroad">|<div id="sageroad" data-example="../example/example.json" data-offline="../sw.js">|' \
-		-e 's|<link rel="icon" href="sageroad.svg">|&<link rel="manifest" href="manifest.webmanifest">|' \
-		viewer/build/app/index.html > build/gh-pages/viewer/index.html
-	grep -q 'data-offline="../sw.js"' build/gh-pages/viewer/index.html
-	grep -q '<link rel="manifest" href="manifest.webmanifest">' build/gh-pages/viewer/index.html
-	cp viewer/manifest.webmanifest build/gh-pages/viewer/
-	$(SITE_LINKS) viewer/README.md > build/gh-pages/viewer/README.md
-	mkdir -p build/gh-pages/plan/
-	cp -R plan/lib build/gh-pages/plan/
-	rm build/gh-pages/plan/lib/cli.js
-	for FILE in build/gh-pages/viewer/lib/*.js; do \
-		sed "s|from 'schema-markdown/|from '../schema-markdown/|" "$$FILE" > "$$FILE.tmp" && mv "$$FILE.tmp" "$$FILE"; done
-	cd viewer && node tools/webSite.js ../build/gh-pages
-
-
-# Update the project's gh-pages branch checkout (../sageroad.gh-pages) with the web site - commit and push it to publish.
-# The site is staged after the pre-commit gate (not with it, under "make -j") - both stage the viewer application.
-.PHONY: gh-pages
-gh-pages: commit
-	@$(MAKE) --no-print-directory site
-	if [ ! -d ../$(notdir $(CURDIR)).gh-pages ]; then git clone -b gh-pages `git config --get remote.origin.url` ../$(notdir $(CURDIR)).gh-pages; fi
-	cd ../$(notdir $(CURDIR)).gh-pages && git pull
-	rsync -rv --delete --exclude=.git/ build/gh-pages/ ../$(notdir $(CURDIR)).gh-pages
-	touch ../$(notdir $(CURDIR)).gh-pages/.nojekyll
-
-
-# Update the changelog (CHANGELOG.md) - it covers the repository, and it's made by the viewer's javascript-build
-# changelog command (simple-git-changelog), which updates the viewer directory's - so it's moved there while it runs
-.PHONY: changelog
-changelog:
-	mv CHANGELOG.md viewer/CHANGELOG.md
-	$(MAKE) --no-print-directory -C viewer changelog; STATUS=$$?; mv viewer/CHANGELOG.md CHANGELOG.md; exit $$STATUS
-
-
-# Remove the build directories
-.PHONY: clean superclean
-clean superclean:
-	$(call SUBMAKE,viewer,$@)
-	$(call SUBMAKE,plan,$@)
-	rm -rf build/
+run: app
+ifeq '$(FILE)' ''
+	node tools/serve.js build/app $(PORT) --open
+else
+	@test -f "$(FILE)" || (echo 'error: "$(FILE)" does not exist' && exit 1)
+	node tools/serve.js build/app $(PORT) --open --plan "$(abspath $(FILE))"
+endif

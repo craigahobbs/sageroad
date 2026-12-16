@@ -1,2 +1,6 @@
-build/
+/build/
+/node_modules/
+/Makefile.base
+/jsdoc.json
+/package-lock.json
 *.work/

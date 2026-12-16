@@ -1,99 +1,95 @@
 # SageRoad
 
-SageRoad engineers low-volume roads on USGS lidar terrain and views the resulting road plan models in
-a printable report with 3D views. See [README.md](README.md) for the user-facing overview.
+SageRoad engineers low-volume roads on USGS lidar terrain and views the resulting road plan models in a printable report
+with 3D views. It's a static web application - there's no back end - published on the project's web site,
+https://craigahobbs.github.io/sageroad/. See [README.md](README.md) for the user-facing overview.
 
-The project is two subprojects, and the top-level makefile delegates to them - SageRoad is their web application, on
-the project's web site:
+SageRoad is a [javascript-build](https://github.com/craigahobbs/javascript-build#readme) project - plain ES modules,
+served as they are (no bundler):
 
-- **The viewer** (`viewer/`, JavaScript, [javascript-build](https://github.com/craigahobbs/javascript-build#readme)) -
-  the web application (report, plan and profile views, 3D views, and 3D explorer), the road plan model (its Schema
-  Markdown schema, validation, earthwork, and cost analysis), and a command line (`viewer/bin/sageroad.js` - a plan's
-  analysis, and the model documentation). See [viewer/CLAUDE.md](viewer/CLAUDE.md).
-- **The planning tools** (`plan/`, JavaScript, [javascript-build](https://github.com/craigahobbs/javascript-build#readme)) -
-  `plan/lib/`. A road is planned from a road site model (a plan config - the road's start and end points, as
-  latitudes and longitudes, its design criteria, the existing roads it rules out, its marks, and its notes): the tools
-  build the site from the USGS 3D Elevation
-  Program's 1 meter lidar terrain, and engineer its road options. The application runs them in the browser (`auto`,
-  `plan/lib/auto.js`). `plan/bin/plan.js` is their command line, for development only - `site`, `options`, `route`,
-  and `auto`. See [plan/README.md](plan/README.md).
+- `static/` - the application's page (`index.html`), its stylesheet, icon, and manifest, and the redirect page of its
+  old address (`viewer/index.html`).
+- `lib/` - the application: its pages (the home page, the plan config's form, the map page, the report, and the 3D
+  explorer), and the road plan model (`lib/model.js` - its Schema Markdown schema, validation, earthwork, and cost
+  analysis).
+- `lib/plan/` - the planning tools. A road is planned from a road site model (a plan config - the road's start and end
+  points, as latitudes and longitudes, its design criteria, the existing roads it rules out, its marks, and its notes):
+  the tools build the site from the USGS 3D Elevation Program's 1 meter lidar terrain, and engineer its road options
+  (`auto` - `lib/plan/auto.js`). The application runs them in the browser with `lib/plan/browser/io.js` (`planRoad` -
+  `autoPlan` with a browser's input and output functions), in a worker (`lib/plan/browser/worker.js`), so the page
+  stays responsive. A Node module the tools import needs a stand-in in `lib/plan/browser/`, imported by its path.
+- `bin/` - the command lines, for development: `sageroad.js` (a plan's analysis, and the model documentation) and
+  `plan.js` (the planning tools' - `site`, `options`, `route`, and `auto`).
+- `tools/` - `serve.js` (`make run`), `render.js` (a page as HTML, with SVG 3D views), `bench.js` (a page's timing in
+  headless Chrome), and `webSite.js` (`make app`'s checks and service worker script).
+- `test/` - the unit tests (`test/plan/` - the planning tools'), and `example/` - the example: a plan config
+  (`site.json`, with its marks), the plan the application made from it (`example.json` - one file, with its USGS
+  topographic map image), and the README's screenshot of its report's 3D views.
 
-**The application** is the project's web site's (`make site` stages it in `build/gh-pages/` - the viewer's application
-in `viewer/`, and the planning tools in `plan/lib/` - and `make gh-pages` publishes it, at
-https://craigahobbs.github.io/sageroad/viewer/). It's static - there's no back end - and it does the work in the
-browser: its home page opens a plan (file dialog) or makes a new one (a config form made from the model's types -
-`viewer/lib/form.js`), shows the loaded plan - its config, and its road options - runs it with
-`plan/lib/browser/io.js` (`planRoad` - the run's procedure, `autoPlan`, with a browser's input and output functions,
-in a worker - `plan/lib/browser/worker.js` - so the page stays responsive), and saves it to a file. A plan is its
-config (a road site model) and, once it's run, its road options (a road plan model with the config as its `site`
-member) - a plan without road options is its config's file. The tools' modules stay importable in a browser: a Node
-module they import needs a stand-in in `plan/lib/browser/`, imported by its path (a worker has no import map), and
-the site's staging rewrites the viewer's imports of the schema-markdown package to its path. The application works
-offline, and installs (its service worker, `sw.js`, and its manifest - see viewer/CLAUDE.md). SageRoad was a Python
-package (`sageroad`, which served the front end) - its last release, 1.1.0, points to the web application, and it's
-archived on PyPI.
-
-`example/` is the example - a plan config (`site.json`, with its marks) and the plan the application made from it
-(`example.json` - one file, with its USGS topographic map image), and the README's screenshot of its report's 3D
-views. `index.html` renders this project's README on its web site.
+The home page opens a plan (file dialog) or makes a new one (a config form made from the model's types -
+`lib/form.js`), shows the loaded plan - its config, and its road options - runs it, and saves it to a file. A plan
+is its config (a road site model) and, once it's run, its road options (a road plan model with the config as its
+`site` member) - a plan without road options is its config's file. SageRoad was a Python package (`sageroad`, which
+served the application) - its last release, 1.1.0, points to the web application, and it's archived on PyPI.
 
 ## Commands
 
 ```sh
-make commit                       # the pre-commit gate: the subprojects' tests and lint (at 100% coverage), and make site
-make test [TEST=name]             # the subprojects' unit tests (TEST runs the viewer's and planning tools' of a name)
-make lint                         # simple-esm-lint (the viewer and the planning tools)
-make run                          # run the web application from the repository (the staged web site), in the browser
-make site                         # stage the web site (build/gh-pages/): README, example, viewer/, plan/lib/, and sw.js
+make commit                       # the pre-commit gate: test, lint, doc, cover (100%), and the application's staging
+make test [TEST=name]             # the unit tests (TEST runs the tests of a name)
+make lint                         # simple-esm-lint
+make cover                        # the unit tests, with 100% coverage required
+make app                          # stage the application - the web site (build/app/) - and check it
+make run [FILE=<plan.json>]       # run the application in the browser (port 8090) - and view a road plan
+make gh-pages                     # update the gh-pages branch's checkout (../sageroad.gh-pages) with the web site
 make changelog                    # update the changelog (CHANGELOG.md) with the commits since its last
 ```
 
-Run `make` in `viewer/` or `plan/` for a subproject's own targets (e.g.
-`make -C viewer test TEST=name`, `make -C plan lint`).
+To publish the web site, run `make gh-pages`, then commit and push the gh-pages checkout - GitHub Pages serves it.
 
 ## Responsible Maintenance
 
 This project follows [Responsible Maintenance](https://craigahobbs.github.io/responsible-maintenance/): 100% unit
 test coverage, minimal total dependencies, pedantic static analysis, and no unused code. The javascript-build skill
-says how each is carried out here - read it before running tests, lint, or coverage, changing a makefile, adding or
+says how each is carried out here - read it before running tests, lint, or coverage, changing the makefile, adding or
 upgrading a dependency, optimizing or simplifying code, or preparing a release:
 [`../javascript-build/SKILL.md`](../javascript-build/SKILL.md) if that file exists, otherwise
 [https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md](https://raw.githubusercontent.com/craigahobbs/javascript-build/main/SKILL.md).
 After a meaningful code change, run its profile-guided optimization loop and then its simplification loop - this
-project's own procedure ("Performance work", below, and viewer/CLAUDE.md's) takes precedence here.
+project's own procedure ("Performance work", below) takes precedence here.
 
 ## Conventions
 
-- Run `make commit` before committing; it must pass - the viewer and the planning tools (`plan/`) with 100% coverage
-  and every lint clean, and the web site's staging's checks.
+- Run `make commit` before committing; it must pass - its tests with 100% coverage, every lint clean, the jsdoc, and
+  the application's staging's checks.
 - Commit directly on `main`. Commit messages: a short imperative subject, then a body of bullets
   (or a paragraph) explaining what changed and why.
-- The road plan model stays defined, validated, and documented with Schema Markdown (see viewer/CLAUDE.md), and the
-  viewer validates every plan it loads.
-- The planning tools use the viewer's model (`plan/lib/` imports `viewer/lib/` - its schema, cost rates, topography,
-  and drawing code). A plan's cross sections are the viewer's, on the terrain (`viewer/lib/model.js`'s `crossSection` - a
+- The road plan model stays defined, validated, and documented with Schema Markdown (below), and the application
+  validates every plan it loads.
+- The planning tools use the application's model (`lib/plan/` imports `lib/` - its schema, cost rates, topography,
+  and drawing code). A plan's cross sections are the model's, on the terrain (`lib/model.js`'s `crossSection` - a
   slope is followed out to where it meets the ground, within the maximum slope height), and a road's walls are where
-  they don't daylight (`plan/lib/structures.js`). The route search and profile design have their own cross sections
-  (`plan/lib/design.js` - the ground is a plane, its side slope at the centerline, which is what they can afford) - keep
-  their rules the viewer's: a slope that doesn't daylight within the maximum slope height is a retaining wall.
+  they don't daylight (`lib/plan/structures.js`). The route search and profile design have their own cross sections
+  (`lib/plan/design.js` - the ground is a plane, its side slope at the centerline, which is what they can afford) - keep
+  their rules the model's: a slope that doesn't daylight within the maximum slope height is a retaining wall.
 - The planning tools' tests never use the network - the USGS services and elevation models are faked
-  (`plan/test/terrainHelpers.js`). To check the tools against the real services, plan a site in the scratchpad
-  (`node plan/bin/plan.js auto <site.json> <plan.json>`, or `site`, then `options` and `route`).
-- The planning tools read the USGS's elevation models themselves (`plan/lib/elevationImage.js` - a GeoTIFF file's
+  (`test/plan/terrainHelpers.js`). To check the tools against the real services, plan a site in the scratchpad
+  (`node bin/plan.js auto <site.json> <plan.json>`, or `site`, then `options` and `route`).
+- The planning tools read the USGS's elevation models themselves (`lib/plan/elevationImage.js` - a GeoTIFF file's
   header, tags, and LZW-compressed tiles, by HTTP range requests), in Node and in a browser. The reader is of the one
   form the 1 meter models have, not a general TIFF reader - a model of another form is an error that says so. Its
-  tests' files are made by `plan/test/tiffHelpers.js`.
+  tests' files are made by `test/plan/tiffHelpers.js`.
 - All of SageRoad's functionality is the application's - there are no command line planning flows. Judgment that a
   procedure can do is the tools' (`auto` - the other corridor, enlarging a site that's too small, the unmapped draws a
   road crosses), and what only a person knows is the plan config's: its design criteria (a bridge's fill, too), the
   existing roads it rules out, and its marks (drawn on its map, or set there by their latitudes and longitudes). A run
   infers nothing and asks no model - a plan's notes aren't acted on (they open its description), and the model's `found`
   members are an earlier SageRoad's, kept so old plans load.
-- A road doesn't overlap itself - it doesn't cross itself, or run back along itself (`plan/lib/route.js`'s
-  `roadOverlaps`). A place to pass through that's a dead end off a road's way is passed by (`plan/lib/engineer.js`'s
+- A road doesn't overlap itself - it doesn't cross itself, or run back along itself (`lib/plan/route.js`'s
+  `roadOverlaps`). A place to pass through that's a dead end off a road's way is passed by (`lib/plan/engineer.js`'s
   `routePath`), and the plan says how near - a road that overlaps itself yet isn't an option.
-- A run makes its plan in memory (`plan/lib/auto.js`'s `autoPlan`): the tools' functions take a plan and change it or
-  return one, and only the command line's commands (`plan/lib/cli.js` - the one module that parses arguments, which
+- A run makes its plan in memory (`lib/plan/auto.js`'s `autoPlan`): the tools' functions take a plan and change it or
+  return one, and only the command line's commands (`lib/plan/cli.js` - the one module that parses arguments, which
   isn't the browser's) and the application's page read and write a plan. What the tools add to a plan is made in the
   model's order (a test checks a run's plan), so a plan's file is the same whether it's made or made again.
 - A plan that's made again is made the same: `auto` doesn't change what a later run reads but the plan config's
@@ -101,36 +97,83 @@ project's own procedure ("Performance work", below, and viewer/CLAUDE.md's) take
   data when its grid is the site's, so a run doesn't ask the USGS for it again. A run's plan config is the loaded
   plan's.
 - The road site model (a plan config) is defined and validated with Schema Markdown, with the road plan model
-  (`viewer/lib/model.js`) - a road plan keeps the road site model it was made from (its `site` member), so it can be
+  (`lib/model.js`) - a road plan keeps the road site model it was made from (its `site` member), so it can be
   run again. A plan made by the application keeps its map image, too (a data URL), so it's one file.
-- Keep the README's viewer section and key table in sync with the viewer's controls.
+- Keep the README's report section and key table in sync with the report's and the 3D explorer's controls.
 - A road site model and a road plan model are each a JSON file of any name - there's no file naming convention
   (no `.site.json`).
-- The application loads nothing from the internet but the USGS's services (the site's staging checks -
-  `viewer/lib/webSite.js`). SageRoad's version is the viewer's and the planning tools' `package.json` (keep them the
-  same), and `make changelog` updates the repository's changelog (CHANGELOG.md).
+- The application loads nothing from the internet but the USGS's services (the staging checks - `lib/webSite.js`).
+  SageRoad's version is its `package.json`'s, and `make changelog` updates its changelog (CHANGELOG.md).
 - Road plan files and their work directories (`*.work/`, git-ignored) usually live outside the repo - they're user
   data, so don't add them to the repo or the web site.
+- The road plan model is defined, validated, and documented with Schema Markdown: its schema text is in `model.js`
+  (`sageRoadTypes`), plans are validated with the `schema-markdown` package (`validatePlan` - the application validates
+  every plan it loads), and the documentation page and `bin/sageroad.js doc` are generated from the type model
+  (`schemaDoc.js`). Don't hand-write schema parsing, validation, or documentation.
+- `bin/sageroad.js` (`lib/cli.js`) is the model's command line - a plan's analysis and cost (`evaluate`), and the model
+  documentation (`doc`). The performance work compares its output against a baseline, so keep it stable
+  (`test/expected/` has its expected output for the example plan). `lib/cli.js` isn't part of the web application.
+- New code needs tests (`test/*.test.js`, and `test/plan/*.test.js` for the planning tools) that assert behavior - exact
+  output, not just coverage. The application's tests run in jsdom with the fakes in `test/appHelpers.js`. Coverage
+  includes the tests' helpers - a helper's branch that no test takes is unused code. Coverage ignores and large HTML/SVG snapshots aren't
+  used - assert on specific elements and counts, and keep `test/expected/` files small.
+- A 3D drawing is an array of drawing operations (`view3DParts`, `canvas.js`) - the browser paints them on a canvas
+  (the explorer and the report's 3D views), and the command line's SVG 3D views are the same operations converted to
+  markup (`opsToSvg`), so there's one drawing code path. The canvas drawings' terrain point limit adapts to a time
+  budget (`smoothing.js`) from the `smoothLimitsCanvas` limits; the SVG drawings use the fixed `smoothLimits`. Add
+  `?debug` to the page URL to log each 3D drawing's operations, grid step, smoothing, and timing.
+- Number formatting is `toFixed`'s (`fixed`/`fixedTrim`/`px` in `format.js`), and `round` is
+  `Math.round(x * 10 ** d) / 10 ** d` - the drawings and the command line's output depend on them.
+- `static/index.html` preloads every application module (a unit test checks the list) - add a `modulepreload` link with
+  a new module (the planning tools' modules aren't preloaded - they're imported when a plan is run). The modules import
+  the `schema-markdown` package bare (so Node's tests run them as they are), and `make app` stages it next to `lib/` and
+  rewrites their imports to its path - a worker has no import map, so the page has none. The home
+  page (`homePage.js`) opens a plan or makes a new one (`EditPage` - the plan config's form), and shows the loaded
+  plan (`SageRoadApp.loaded` - its config, and its road options): it runs the plan with the planning tools, which it
+  imports when it's run (`importPlan`), clears its road options, and saves it to a file
+  or closes it. The plan config's form is made from the road site model's types (`form.js`), so don't hand-write a
+  member's control. The loaded plan's map (`mapPage.js`, `#var.vMap=true`) draws its config's marks - in latitudes
+  and longitudes (`geo.js`'s `planPoint` and `planLatLong`): a selected mark's points are dragged, or set by their
+  latitudes and longitudes (its panel's text, a line each), and a mark that isn't edited is written as it was. A mark's
+  `found` member is an earlier SageRoad's (a model found the mark for the notes) - the model keeps it so old plans
+  load, and nothing uses it. The report and the 3D explorer are `viewPages.js`'s. The home page links to an example plan if the
+  page's `sageroad` element has a `data-example` attribute (the plan's URL).
+- The application works offline (`lib/offline.js` - its service worker, which caches the application's files, each
+  version in its own cache) and it's installable (`static/manifest.webmanifest`). The staging (`lib/webSite.js`, run by
+  `tools/webSite.js` - `make app`) checks the staged site (every link and import is the site's, every module is
+  imported, and its only web addresses are the USGS's and text), and writes the service worker script (`sw.js`, at the
+  site's root - `offline.js` as a classic script, so it has no imports and one export) with the site's version, a
+  digest of its files. The page registers it (its element's `data-offline` attribute is its URL -
+  `SageRoadApp.startOffline`), and a new version that's waiting is the page's update notice. `offline.js` and
+  `webSite.js` aren't the page's modules - `make app` doesn't stage them. SageRoad's old address, `viewer/`, is a
+  redirect page (`static/viewer/index.html`) - the archived Python package's notice and PyPI page link to it, so keep
+  it.
+- simple-esm-lint's `id-length` rule is off (`LINT_ARGS` in the makefile) for the coordinate names `x`, `y`, and `z` -
+  other names are two characters or longer.
 
-## Checking the viewer visually
+## Checking the application visually
 
 Stage and serve the application with a plan (its directory is served as `plan/`), and screenshot it with headless
 Chrome:
 
 ```sh
-make -C viewer app
-node viewer/tools/serve.js viewer/build/app 8931 --plan example/example.json &
+make app
+node tools/serve.js build/app 8931 --plan example/example.json &
 "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars \
-    --virtual-time-budget=15000 --screenshot=viewer/build/report.png --window-size=1100,3000 \
+    --virtual-time-budget=15000 --screenshot=build/report.png --window-size=1100,3000 \
     "http://127.0.0.1:8931/#var.vFile='plan%2Fexample.json'"
 ```
 
 Add `&var.vExplore=true` to the URL for the 3D explorer, or use `#var.vDoc=true` for the model documentation. To
-render a page without a browser, `node viewer/tools/render.js <plan.json> [--explore | --doc]` writes its HTML (with
-SVG 3D views).
+render a page without a browser, `node tools/render.js <plan.json> [--explore | --doc]` writes its HTML (with SVG 3D
+views).
 
 ## Performance work
 
-- Optimizations must leave the output byte-identical - for the viewer, see viewer/CLAUDE.md; for the planning tools,
-  compare their written plans (`node plan/bin/plan.js options` on copies of the example and the real plans) against
+- Optimizations must leave the output byte-identical. For the application, compare `tools/render.js` output (the report
+  and `--explore`) and `bin/sageroad.js evaluate --detail` against a baseline (with the example plan and the real
+  plans, which are kept outside the repository - ask where, if you don't know), then time the change against the
+  baseline in the same session: in Node with `tools/render.js --time`, and in Chrome with `tools/bench.js` (serve
+  `build/app` and a plan directory). Add `?debug` to the page URL for render timing in the console. For the planning
+  tools, compare their written plans (`node bin/plan.js options` on copies of the example and the real plans) against
   a baseline, then time the change against the baseline in the same session.
