@@ -42,11 +42,22 @@ run:
 	@$(MAKE) --no-print-directory -C app run
 
 
-# Stage the project's web site - the documentation at its root (index.html renders README.md), the example plan, and
-# the viewer application (and its README) in viewer/. The site's READMEs link to the other Markdown documents as
+# Stage the project's web site - the documentation at its root (index.html renders README.md), the example plan, the
+# viewer application (and its README) in viewer/, and the planning tools' modules in plan/lib/ (but for the command
+# line's, which a browser doesn't load) - so the site's application runs a plan: the site's directories are the
+# repository's, so the application's import of the tools ("../../plan/lib/") and the tools' imports of the viewer's
+# modules ("../../viewer/lib/") are the site's paths. The site's READMEs link to the other Markdown documents as
 # rendered Markdown ("#url=viewer/README.md&<header ID>"), not to the Markdown files. The site's viewer has the example
 # plan's URL (its page element's "data-example" attribute), so its home page links to it.
+#
+# A plan is made in a worker (plan/lib/browser/worker.js), and a worker has no import map - so the site's modules
+# import the schema-markdown package and the planning tools' Node module by their paths.
 SITE_LINKS := sed -E 's/\]\(([^):\#]*\.md)\#([^)]*)\)/](\#url=\1\&\2)/g; s/\]\(([^):\#]*\.md)\)/](\#url=\1)/g'
+
+# Rewrite an import of the site's modules - the modules' files, and the sed expression
+define SITE_IMPORT
+	for FILE in $(1); do sed "$(2)" "$$FILE" > "$$FILE.tmp" && mv "$$FILE.tmp" "$$FILE"; done
+endef
 
 .PHONY: site
 site:
@@ -61,6 +72,12 @@ site:
 		> build/gh-pages/viewer/index.html
 	grep -q 'data-example="../example/example.json"' build/gh-pages/viewer/index.html
 	$(SITE_LINKS) viewer/README.md > build/gh-pages/viewer/README.md
+	mkdir -p build/gh-pages/plan/
+	cp -R plan/lib build/gh-pages/plan/
+	rm build/gh-pages/plan/lib/cli.js
+	$(call SITE_IMPORT,build/gh-pages/viewer/lib/*.js,s|from 'schema-markdown/|from '../schema-markdown/|)
+	$(call SITE_IMPORT,build/gh-pages/plan/lib/browser/*.js,s|from 'node:buffer'|from './buffer.js'|)
+	! grep -rn "from '[^./]" build/gh-pages/viewer/lib build/gh-pages/plan/lib
 
 
 # Update the project's gh-pages branch checkout (../sageroad.gh-pages) with the web site - commit and push it to publish.

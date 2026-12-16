@@ -39,7 +39,7 @@ make run FILE=<plan.json>    # view a plan in the browser
   SageRoad application (`../app/`), the planning tools' Node module and their imports of the viewer's modules. The home
   page (`homePage.js`) opens a plan or makes a new one (`EditPage` - the plan config's form), and shows the loaded
   plan (`SageRoadApp.loaded` - its config, and its road options): it runs the plan with the planning tools, which it
-  imports (`importPlan` - the project's web site doesn't have them), clears its road options, and saves it to a file
+  imports (`importPlan` - the viewer alone doesn't have them), clears its road options, and saves it to a file
   or closes it. The plan config's form is made from the road site model's types (`form.js`), so don't hand-write a
   member's control. The loaded plan's map (`mapPage.js`, `#var.vMap=true`) draws its config's marks - in latitudes
   and longitudes (`geo.js`'s `planPoint` and `planLatLong`): a selected mark's points are dragged, or set by their
