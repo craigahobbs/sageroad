@@ -57,7 +57,7 @@ function offlineWorker(scope, version, files) {
     });
 }
 
-offlineWorker(self, "8b5c9372dc49cccf", [
+offlineWorker(self, "c7e4ca12d978e4c7", [
     "plan/lib/auto.js",
     "plan/lib/browser/buffer.js",
     "plan/lib/browser/io.js",
