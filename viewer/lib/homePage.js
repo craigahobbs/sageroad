@@ -8,6 +8,10 @@ import {formHtml, formPastePoint, formPlaceholders, formValue, memberWords} from
 import {latLongDistance, latLongText} from './geo.js';
 
 
+// SageRoad's project - its documentation, source, and license
+const aboutURL = 'https://github.com/craigahobbs/sageroad#readme';
+
+
 // Create a file name from a title - without the characters a file's name can't have
 export function titleFileName(title) {
     return `${title.replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 100)}.json`;
@@ -98,7 +102,8 @@ export class HomePage {
             ...(example !== null ? [`<p>${argsLink(globals, 'View the example road plan', {'file': example})}</p>`] : []),
             '<p>To view a road plan model URL, use the "file" argument: <code>#var.vFile=\'plan.json\'</code></p>',
             '<hr>',
-            `<p>${argsLink(globals, 'Road plan model documentation', {'doc': true})}</p>`
+            `<p>${argsLink(globals, 'Road plan model documentation', {'doc': true})}</p>`,
+            `<p><a href="${aboutURL}">About SageRoad</a> - its documentation, source, and license, on GitHub</p>`
         ];
         app.openError = null;
         app.render('SageRoad', html.join('\n'));

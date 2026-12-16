@@ -35,7 +35,9 @@ function homeHtml(recentHtml = '', docURL = '#var.vDoc=true', loadedHtml = '', e
         `<div id="sageroad-recent">${recentHtml}</div>`,
         '<p>To view a road plan model URL, use the "file" argument: <code>#var.vFile=\'plan.json\'</code></p>',
         '<hr>',
-        `<p><a href="${docURL}">Road plan model documentation</a></p>`
+        `<p><a href="${docURL}">Road plan model documentation</a></p>`,
+        '<p><a href="https://github.com/craigahobbs/sageroad#readme">About SageRoad</a> - its documentation, source, and ' +
+            'license, on GitHub</p>'
     ].join('\n');
 }
 

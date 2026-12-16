@@ -66,6 +66,8 @@ The application's home page:
 - **New Plan** - a form for the plan's config: its title, units, start and end points, notes, the
   existing roads it rules out, design criteria, cost rates, and its site's margin and grid spacing.
   An empty member is its default - its box shows it.
+- **About SageRoad** - this project, on GitHub: its documentation (this README), source, and
+  license.
 
 A plan is its config and, once it's run, its **road options**. The opened or new plan is the
 **loaded plan** - the home page shows its config (its points, the distance between them, its notes,
