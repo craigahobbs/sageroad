@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+- [1868a62](https://github.com/craigahobbs/sageroad/commit/1868a62) - Rebuild an existing road in place, at its own grade - and follow a road's own line, not the chords of its curves
+
+## 2026-12-17
+
 - [9c4a05a](https://github.com/craigahobbs/sageroad/commit/9c4a05a) - Follow an existing road beside a stream when it's rebuilt - it isn't in the stream's channel
 
 - [55112f0](https://github.com/craigahobbs/sageroad/commit/55112f0) - Rebuild a plan's existing roads to its design criteria, as the plan config chooses
