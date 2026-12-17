@@ -612,8 +612,10 @@ leaves it, so a junction's curve is new road. `--all-new` searches for an all-ne
 
 If the design criteria rebuild the existing roads (`existingRoads` - `rebuild`), a move along an existing road costs
 its length's upgrade still - the existing roads are the route's way - but it's a new road's move otherwise: its grade
-penalty, its turns (a direction a move), its culverts, and the streams' channels are a new road's, so the route
-leaves an existing road that's too steep or too sharply curved for the criteria. The rebuilt road's curves are
+penalty (along the road's line), its turns (a direction a move), and its culverts are a new road's, so the route
+leaves an existing road that's too steep or too sharply curved for the criteria. An existing road isn't in a stream's
+channel, upgraded or rebuilt - it's built beside the stream, though a map's stream line may be nearer it than the
+road's half-width. The rebuilt road's curves are
 smoothed to the minimum radius (only near the curves that are too tight, so it stays on the existing road's line
 elsewhere), its profile and structures are designed, and the model analyzes it as a new road - the `existingRoad`
 structures mark where it follows the existing roads.

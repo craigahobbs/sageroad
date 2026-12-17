@@ -406,6 +406,22 @@ test('routeSearch, existing roads that are rebuilt', () => {
 });
 
 
+test('routeSearch, a rebuilt road beside a stream', () => {
+    // An existing road east along a creek - the creek's line is 5 feet from the road's, within the road's half-width (a
+    // map's stream line is no nearer the stream than that). The road isn't in the creek's channel - it's built there - so
+    // the route follows it, upgraded or rebuilt.
+    const plan = roadPlan([[0, 188], [400, 188]]);
+    plan.topography.features.push({'type': 'stream', 'name': 'Mill Creek', 'points': [{'x': 0, 'y': 193}, {'x': 400, 'y': 193}]});
+    plan.start = {'x': 47, 'y': 188};
+    plan.end = {'x': 352.5, 'y': 188};
+    for (const existingRoads of ['upgrade', 'rebuild']) {
+        const route = searchRebuilt(plan, existingRoads);
+        assert.deepEqual(route.path, latticeLine(47, 188, 1, 0, 14), existingRoads);
+        assert.deepEqual(route.existing, [false, ...new Array(13).fill(true)], existingRoads);
+    }
+});
+
+
 test('followRoads', () => {
     // An existing road that isn't on the route search's lattice - the route's points along it are moved onto it, and
     // it's an existing road from a transition's length after the route joins it, to the route's end
