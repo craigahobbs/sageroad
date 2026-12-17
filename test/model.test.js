@@ -361,6 +361,21 @@ test('analyzeOption, segment intersections', () => {
         {'type': 'stream', 'name': 'Cross', 'points': [{'x': 15, 'y': 25}, {'x': 25, 'y': 15}]}
     ];
     assert.deepEqual(crossingWarnings(analyze(plan)), ['The Cross crossing at 0+014 has no culvert or bridge']);
+
+    // A stream that crosses the road at one of the road's points, at one of its own points, or where two of its lines
+    // meet crosses the road once
+    plan.options[0].alignment = [{'x': 0, 'y': 20}, {'x': 10, 'y': 20}, {'x': 20, 'y': 20}, {'x': 30, 'y': 20}, {'x': 40, 'y': 20}];
+    plan.topography.features = [
+        {'type': 'stream', 'name': 'Road Point', 'points': [{'x': 10, 'y': 15}, {'x': 10, 'y': 25}]},
+        {'type': 'stream', 'name': 'Stream Point', 'points': [{'x': 15, 'y': 15}, {'x': 15, 'y': 20}, {'x': 15, 'y': 25}]},
+        {'type': 'stream', 'name': 'Fork', 'points': [{'x': 25, 'y': 15}, {'x': 25, 'y': 20}]},
+        {'type': 'stream', 'name': 'Fork', 'points': [{'x': 25, 'y': 20}, {'x': 25, 'y': 25}]}
+    ];
+    assert.deepEqual(crossingWarnings(analyze(plan)), [
+        'The Road Point crossing at 0+010 has no culvert or bridge',
+        'The Stream Point crossing at 0+015 has no culvert or bridge',
+        'The Fork crossing at 0+025 has no culvert or bridge'
+    ]);
 });
 
 
@@ -868,7 +883,7 @@ test('analyzeOption, existing road that\'s rebuilt', () => {
     assert.deepEqual(analysis.samples.slice(-3).map((sample) => round(sample.z - sample.ground, 3)), [12.667, 25.333, 38]);
     assert.deepEqual(analysis.grades.map(({grade, existing}) => [grade, existing]), [[30, false], [30, true], [410, true]]);
     assert.equal(analysis.maxGrade, 30);
-    assert.deepEqual(analysis.warnings.slice(0, 5), [
+    assert.deepEqual(analysis.warnings, [
         'Grade 30.0% exceeds the maximum grade (12%) from 0+00 to 0+20',
         'Grade 410.0% exceeds the maximum grade (12%) on 20 ft of the existing road from 0+20 to 0+40',
         'The road grade at the end is 38.0 ft above the ground',
@@ -891,6 +906,34 @@ test('analyzeOption, existing road that\'s rebuilt', () => {
     // An upgraded existing road is as built
     plan.criteria = {'existingRoads': 'upgrade'};
     assert.equal(round(analyze(plan).existingLength, 6), 20);
+});
+
+
+// An existing road to the road's end - its end station is the end's, to a tenth, rounded down so it isn't beyond the
+// road, as the planning tools write it - is to the road's last station: the end is on the ground, and its grade is the
+// existing road's
+test('analyzeOption, existing road to the road\'s end', () => {
+    const plan = planExistingRoad();
+    const [option] = plan.options;
+    option.alignment[3].x = 39.97;
+    option.structures[0].endStation = 39.9;
+    const analysis = analyze(plan);
+    assert.equal(round(analysis.alignment[3].z, 3), 111.991);
+    assert.deepEqual(analysis.grades.map(({grade, existing}) => [round(grade, 3), existing]), [[30, false], [30, true], [30, true]]);
+    assert.deepEqual(analysis.warnings, [
+        'Grade 30.0% exceeds the maximum grade (12%) from 0+00 to 0+20',
+        'The West Creek crossing at 0+10 has no culvert or bridge'
+    ]);
+
+    // An existing road that ends a tenth or more before the road's end ends there
+    option.structures[0].endStation = 39.8;
+    const short = analyze(plan);
+    assert.equal(short.alignment[3].z, 150);
+    assert.deepEqual(short.grades.map(({grade, existing}) => [round(grade, 3), existing]), [[30, false], [30, true], [411.234, false]]);
+    assert.deepEqual(short.warnings.slice(0, 2), [
+        'Grade 30.0% exceeds the maximum grade (12%) from 0+00 to 0+20',
+        'Grade 411.2% exceeds the maximum grade (12%) from 0+30 to 0+40'
+    ]);
 });
 
 
@@ -1028,15 +1071,14 @@ test('analyzeOption warnings', () => {
     plan.options[0].alignment = [{'x': 20, 'y': 30}, {'x': 60, 'y': 260}, {'x': 200, 'y': 200, 'z': 400}, {'x': 600, 'y': 250}];
     const validated = validatePlan(plan).plan;
     const {warnings} = analyzeOption(validated, 0, planTopo(validated));
-    // The crossing is at an alignment point, so both of its segments cross the stream (as in the MarkdownUp viewer). The
-    // road's cut is 100 feet deep - its slopes are over the maximum slope height.
+    // The crossing is at an alignment point - both of its segments cross the stream, and it's one crossing. The road's
+    // cut is 100 feet deep - its slopes are over the maximum slope height.
     assert.deepEqual(warnings, [
         'Grade 99.2% exceeds the maximum grade (12%) from 2+33 to 7+89',
         'The alignment end is 220 ft from the plan end point',
         'The road is outside the topography from 5+89 to 7+89',
         'The road crosses an exclusion area from 2+16 to 2+53',
         'The cut slope does not daylight (retaining wall needed) from 3+00 to 5+86',
-        'The Test Creek crossing at 3+86 has no culvert or bridge',
         'The Test Creek crossing at 3+86 has no culvert or bridge'
     ]);
 

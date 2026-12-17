@@ -196,9 +196,9 @@ test('draft, existing roads and added features', async () => {
     assert.deepEqual(lines.slice(lines.indexOf('# Option: Existing Roads'), lines.indexOf('# Option: Existing Roads') + 7), [
         '# Option: Existing Roads',
         '',
-        'It costs 13% more than the least-cost option, "New Road" - its cost score is 23.8. Its largest cost differences: culverts ' +
+        'It costs 12% more than the least-cost option, "New Road" - its cost score is 23.8. Its largest cost differences: culverts ' +
             '7.7 more, existing road upgrade 7.4 more. It\'s 586 feet long and 14 feet wide, ' +
-            'gravel, and its new road\'s maximum grade is 4.9%.',
+            'gravel, and its new road\'s maximum grade is 0.4%.',
         '',
         '- **Line.** From the start, it runs east for about 270 feet and north for about 320 feet to the end.',
         '- **Existing road.** It follows Mill Rd for 441 feet (stations 1+44 to 5+86) - as built, its grade averages 3.5%, and 5% ' +

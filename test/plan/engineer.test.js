@@ -491,7 +491,7 @@ test('route, existing roads that are rebuilt', () => {
     assert.deepEqual(line(steep.plan.options[0].alignment), line(option.alignment));
     const steepWarnings = analyzeOption(steep.plan, 0, planTopo(steep.plan)).warnings;
     assert.deepEqual(steepWarnings.filter((warning) => warning.includes('existing road')), [
-        'Grade 5.8% exceeds the maximum grade (4%) on 264 ft of the existing road from 1+44 to 5+49'
+        'Grade 5.8% exceeds the maximum grade (4%) on 269 ft of the existing road from 1+44 to 5+49'
     ]);
 });
 
@@ -612,7 +612,7 @@ test('options', () => {
     const again = run(plan, ['options', 'plan.json', '-w', '20', '-s', 'asphalt']);
     assert.deepEqual(again.result.lines.slice(-4, -1), [
         'Option 0: "Trail" - cost score 19.6, design warnings: 0',
-        'Option 1: "Existing Roads" - cost score 36.9, design warnings: 0',
+        'Option 1: "Existing Roads" - cost score 36.6, design warnings: 0',
         'Option 2: "New Road" - cost score 44.0, design warnings: 0'
     ]);
     assert.deepEqual(again.plan.options.map(({section}) => section.width), [14, 20, 20]);

@@ -275,14 +275,23 @@ test('site, the features', async () => {
 });
 
 
-test('site, a site without roads or a topographic map image', async () => {
-    // The roads and the image are for reference - the plan is made without them
+test('site, a site whose roads can\'t be fetched', async () => {
+    // The roads are the plan's existing roads - a site whose roads can't be fetched is an error, not a site without
+    // roads, and the plan isn't written
     const failed = new Error('Could not fetch "https://example.com/roads" (status 503)');
-    const io = await runSite(coarseSite(), {'pages': testPages({'items': [item], 'roads': failed}), 'mapImage': null});
+    const io = await runSite(coarseSite(), {'pages': testPages({'items': [item], 'roads': failed})});
+    assert.equal(io.code, 1);
+    assert.deepEqual(io.output.join('').split('\n').slice(-2), ['error: Could not fetch "https://example.com/roads" (status 503)', '']);
+    assert.ok(!('plans/road.json' in io.files));
+});
+
+
+test('site, a site without a topographic map image', async () => {
+    // The image is for reference - the plan is made without it
+    const io = await runSite(coarseSite(), {'mapImage': null});
     assert.equal(io.code, 0);
-    assert.deepEqual(io.output.join('').split('\n').slice(3, 6), [
+    assert.deepEqual(io.output.join('').split('\n').slice(3, 5), [
         'Features: 0 streams, 0 roads, 0 trails, 0 exclusion areas',
-        'warning: The site has no roads or trails - Could not fetch "https://example.com/roads" (status 503)',
         'warning: The site has no topographic map image - Could not fetch "https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/' +
             'MapServer/export?bbox=-105.280234,39.99982,-105.276135,40.002522&bboxSR=4326&imageSR=4326&size=2000,1714&format=png' +
             '&f=image" (status 500)'

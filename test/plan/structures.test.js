@@ -149,6 +149,25 @@ test('designStructures, culverts and turnouts', () => {
 });
 
 
+test('designStructures, a stream crossing at a point', () => {
+    // A stream that crosses the road at one of the road's points, at one of its own points, or where two of its lines
+    // meet crosses the road once - it has one culvert
+    const {topo, design, x, y, stations} = levelFixture();
+    topo.features = [
+        {'type': 'stream', 'name': 'Road Point Creek', 'points': [{'x': 0, 'y': 100}, {'x': 400, 'y': 100}]},
+        {'type': 'stream', 'name': 'Stream Point Creek', 'points': [{'x': 0, 'y': 252}, {'x': 200, 'y': 252}, {'x': 400, 'y': 252}]},
+        {'type': 'stream', 'name': 'Fork Creek', 'points': [{'x': 0, 'y': 352}, {'x': 200, 'y': 352}]},
+        {'type': 'stream', 'name': 'Fork Creek', 'points': [{'x': 200, 'y': 352}, {'x': 400, 'y': 352}]}
+    ];
+    const structures = designStructures(topo, design, x, y, stations, stations.map(() => 100), stations.map(() => 0), []);
+    assert.deepEqual(structures.filter(({type}) => type === 'culvert'), [
+        {'type': 'culvert', 'station': 100, 'diameter': 3, 'name': 'Road Point Creek culvert'},
+        {'type': 'culvert', 'station': 252, 'diameter': 3, 'name': 'Stream Point Creek culvert'},
+        {'type': 'culvert', 'station': 352, 'diameter': 3, 'name': 'Fork Creek culvert'}
+    ]);
+});
+
+
 test('designStructures, sags', () => {
     // A sag in the profile has a cross drain - at the first of its lowest stations, unless a culvert is near
     const depths = {'30': 1, '31': 2, '32': 3, '33': 3, '34': 2, '35': 1, '50': -2, '51': -2, '52': -2};
