@@ -1418,7 +1418,7 @@
         "",
         "- **Line.** From the start, it runs east for about 350 feet, southeast for about 970 feet, and southwest for about 790 feet to the end.",
         "- **Existing road.** It follows Hilltop track for 440 feet (stations 14+87 to 19+27) - as built, its grade averages 13.8%, and 18.3% over its steepest 50 feet, which is over the 12% maximum grade.",
-        "- **Existing road upgrade.** An existing road is costed as an upgrade, with no earthwork - verify its width, grade, and surface in the field.",
+        "- **Existing road upgrade.** An existing road is costed as an upgrade, with no earthwork - verify its width, grade, and surface in the field. To widen, grade, curve, and surface it to the design criteria, the plan config's design criteria rebuild the existing roads.",
         "- **Structures.** 1 culvert (Sag cross drain, station 5+80, 1.5 ft), 4 turnouts.",
         "- **Earthwork.** 1,670 cy of cut and 1,416 cy of fill, with 36 cy of waste (export). Its deepest cut is 4.7 feet (station 5+02). Its deepest fill is 6.7 feet (station 10+95).",
         "- **Cost.** Its largest items: surfacing (gravel) 45.1, common excavation 25.5, ditches and cross drains 23.1.",
