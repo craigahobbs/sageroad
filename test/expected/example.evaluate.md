@@ -11,7 +11,7 @@ Topography: 503 x 595 grid, 5 ft spacing, 2,510 x 2,970 ft, elevations 718.1 to 
 
 | Option         | Length | Max Grade | Cut   | Fill  | Borrow | Waste | Warnings | Cost Score |
 |----------------|--------|-----------|-------|-------|--------|-------|----------|------------|
-| Existing Roads | 2,120  | 11.1%     | 1,670 | 1,416 | 0      | 36    | 0        | 141.2      |
+| Existing Roads | 2,120  | 11.1%     | 1,690 | 1,432 | 0      | 38    | 0        | 142.6      |
 | New Road       | 2,280  | 11.0%     | 2,209 | 465   | 0      | 1,457 | 0        | 178.3      |
 | West Corridor  | 2,304  | 11.0%     | 6,039 | 414   | 0      | 4,839 | 0        | 287.6      |
 
@@ -19,17 +19,17 @@ Topography: 503 x 595 grid, 5 ft spacing, 2,510 x 2,970 ft, elevations 718.1 to 
 
 | Item                     |  Quantity | Cost Score | Share |
 |--------------------------|----------:|-----------:|------:|
-| Clearing and grubbing    | 41,351 sf |        7.7 |  5.4% |
-| Common excavation        |  1,670 cy |       25.5 | 18.1% |
-| Embankment               |  1,416 cy |        7.0 |  5.0% |
-| Waste (export)           |     36 cy |        0.3 |  0.2% |
-| Surfacing (gravel)       | 25,542 sf |       45.1 | 31.9% |
-| Ditches and cross drains |  1,682 ft |       23.1 | 16.3% |
-| Existing road upgrade    |  6,136 sf |        7.4 |  5.3% |
-| Culverts (1)             |     27 ft |        9.3 |  6.6% |
-| Erosion control          | 41,351 sf |        2.9 |  2.0% |
-| Mobilization             |           |       12.8 |  9.1% |
-| **Total**                |           |  **141.2** |       |
+| Clearing and grubbing    | 42,008 sf |        7.8 |  5.5% |
+| Common excavation        |  1,690 cy |       25.8 | 18.1% |
+| Embankment               |  1,432 cy |        7.1 |  5.0% |
+| Waste (export)           |     38 cy |        0.3 |  0.2% |
+| Surfacing (gravel)       | 26,041 sf |       46.0 | 32.2% |
+| Ditches and cross drains |  1,717 ft |       23.6 | 16.5% |
+| Existing road upgrade    |  5,643 sf |        6.8 |  4.8% |
+| Culverts (1)             |     27 ft |        9.3 |  6.5% |
+| Erosion control          | 42,008 sf |        2.9 |  2.1% |
+| Mobilization             |           |       13.0 |  9.1% |
+| **Total**                |           |  **142.6** |       |
 
 ### Design Warnings
 
@@ -40,11 +40,11 @@ None
 | Type          | Name            | Station        | Side  | Detail          |
 |---------------|-----------------|----------------|-------|-----------------|
 | Turnout       |                 | 3+28 to 3+78   | right |                 |
-| Culvert       | Sag cross drain | 5+80           |       | Diameter 1.5 ft |
+| Culvert       | Sag cross drain | 5+79           |       | Diameter 1.5 ft |
 | Turnout       |                 | 6+82 to 7+32   | right |                 |
 | Turnout       |                 | 10+35 to 10+85 | right |                 |
-| Turnout       |                 | 13+88 to 14+38 | right |                 |
-| Existing road | Existing road   | 14+87 to 19+27 |       | Upgrade 440 ft  |
+| Turnout       |                 | 13+89 to 14+39 | right |                 |
+| Existing road | Existing road   | 14+99 to 19+03 |       | Upgrade 404 ft  |
 
 ## Option 1: New Road
 

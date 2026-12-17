@@ -42,7 +42,7 @@ test('designProfile, the cross sections that are kept', () => {
     for (const name of Object.keys(alignments)) {
         const {topo, design, x, y, stations, existing} = alignmentFixture(...alignments[name]);
         const kept = designProfile(topo, design, x, y, stations, existing);
-        const computed = designProfile(topo, design, x, y, stations, existing, 0);
+        const computed = designProfile(topo, design, x, y, stations, existing, null, 0);
         assert.deepEqual(plain(computed), plain(kept), name);
     }
 });
@@ -109,12 +109,14 @@ test('designProfile, an existing road', () => {
         assert.equal(steepDesigned.profile, null);
 
         // Unless a deep profile isn't designed - there's none
-        assert.equal(designProfile(steep.topo, steep.design, steep.x, steep.y, steep.stations, steep.existing, undefined, false), null);
+        assert.equal(
+            designProfile(steep.topo, steep.design, steep.x, steep.y, steep.stations, steep.existing, null, undefined, false), null
+        );
     }
 
     // A profile that's within the depth limit is the same, whether or not a deep profile is designed
     const {topo, design, x, y, stations, existing} = profileFixture('profile-hill').alignment;
-    const shallow = designProfile(topo, design, x, y, stations, existing, undefined, false);
+    const shallow = designProfile(topo, design, x, y, stations, existing, null, undefined, false);
     assert.equal(shallow.deep, false);
     assert.deepEqual(shallow, designProfile(topo, design, x, y, stations, existing));
 });
@@ -178,4 +180,29 @@ test('designProfile, rock, curves, and side slopes', () => {
     assert.ok(Math.max(...grades(profile, alignment.stations[1])) <= alignment.design.grade + 1e-9);
     assert.ok(Math.max(...sideSlope) > 0.25 && Math.min(...sideSlope) < 0);
     assert.ok(Math.abs(profile[0] - ground[0]) <= 0.3);
+});
+
+
+test('designProfile, an existing road that\'s rebuilt', () => {
+    // A rebuilt existing road's profile is its elevation (an eased curve is off its line), not the ground's - here, a
+    // road up a 30% plane at 20%: its grade is its own, over the design grade (11%)
+    const all = alignmentFixture(planePlan({'rise': 0.3}), designArgs(), [[50, 0], [50, 100]], 5, [[0, 100]]);
+    const roadZ = Float64Array.from(all.stations, (stationValue) => 100 + 0.2 * stationValue);
+    const rebuilt = designProfile(all.topo, all.design, all.x, all.y, all.stations, all.existing, roadZ);
+    assert.deepEqual(plain(rebuilt.profile), plain(roadZ));
+    assert.deepEqual(plain(rebuilt.ground.slice(0, 3)), [100, 101.5, 103]);
+    assert.deepEqual([rebuilt.unreachable, rebuilt.deep], [null, false]);
+
+    // Its vertical curves are a new road's - the moving average is the whole profile's, so a new section's curves are the
+    // existing roads', too, where they meet (the upgraded road's profile is the ground's, up to the new section)
+    const {topo, design, x, y, stations, existing} = alignmentFixture(
+        valleyPlan(), designArgs(), [[60, 100], [200, 180], [340, 300]], 10, [[0, 60], [250, 400]]
+    );
+    const upgraded = designProfile(topo, design, x, y, stations, existing);
+    const valley = designProfile(topo, design, x, y, stations, existing, Float64Array.from(upgraded.ground));
+    const above = (designed) => Array.from(designed.profile, (z, ix) => Math.round((z - designed.ground[ix]) * 1000) / 1000 + 0);
+    assert.deepEqual(above(upgraded).slice(0, 8), [0, 0, 0, 0, 0, 0, 0, 4.767]);
+    assert.deepEqual(above(valley).slice(0, 8), [0, 0, 0.433, 1.299, 2.599, 4.332, 6.499, 9.099]);
+    assert.deepEqual(above(upgraded).slice(26), new Array(10).fill(0));
+    assert.deepEqual(above(valley).slice(26), [5.94, 3.96, 2.376, 1.188, 0.396, 0, 0, 0, 0, 0]);
 });

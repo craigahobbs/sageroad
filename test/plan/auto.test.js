@@ -156,16 +156,20 @@ test('auto, the roads the plan config rules out', async () => {
 
 test('auto, existing roads that are rebuilt', async () => {
     // The site has an existing road from the start point to the end point, which the plan config rebuilds - the
-    // "Existing Roads" option follows it, and it's a new road: it has turnouts, and a culvert where it crosses the draw
-    // (an upgraded road has its own), and it's costed as a new road
+    // "Existing Roads" option follows it, all of it, and it's a new road: it has turnouts, and a culvert where it crosses
+    // the draw (an upgraded road has its own), and it's costed as a new road. Another corridor, north, is the existing
+    // road's corridor - it isn't kept.
     const base = autoSite();
     const roads = [siteRoad(base, 'Mill Rd', [[150, 150], [448.87, 372.07]])];
     const io = await runAuto(autoSite({'criteria': {'existingRoads': 'rebuild'}}), {roads});
     assert.equal(io.code, 0);
-    assert.deepEqual(io.output.join('').split('\n').filter((line) => /^Option \d/.test(line)), [
-        'Option 0: "Existing Roads" - cost score 71.8, design warnings: 0',
-        'Option 1: "New Road" - cost score 72.4, design warnings: 0',
-        'Option 2: "North Corridor" - cost score 98.3, design warnings: 0'
+    const output = io.output.join('').split('\n');
+    assert.deepEqual(output.filter((line) => /^(Option \d|Existing road|No other corridor)/.test(line)), [
+        'Existing road: stations 0.0 to 372.3 (Mill Rd) - its grade averages 0.5%, 3.6% over its steepest 15 meters',
+        'No other corridor: "North Corridor" (through 262,352) is in the standard options\' corridor - its middle is an average of ' +
+            '42 meters from them (a corridor apart is 60 meters or more)',
+        'Option 0: "Existing Roads" - cost score 71.7, design warnings: 0',
+        'Option 1: "New Road" - cost score 72.4, design warnings: 0'
     ]);
     assert.deepEqual(io.plan.options[0].structures.map(({type}) => type), ['existingRoad', 'turnout', 'turnout', 'culvert', 'turnout']);
     assert.deepEqual(io.plan.topography.features.map(({type, name}) => [type, name]), [['road', 'Mill Rd'], ['stream', 'Draw 1']]);
@@ -173,7 +177,7 @@ test('auto, existing roads that are rebuilt', async () => {
     // The plan's description says so
     const {descriptions} = io;
     assert.ok(descriptions.find((line) => line.startsWith('**Design criteria.**')).endsWith(
-        ' The existing roads a road follows are rebuilt to them.'
+        ' The existing roads a road follows are rebuilt in place to them, at their own grades.'
     ));
     assert.ok(descriptions.some((line) => line.startsWith('- **Existing road rebuild.**')));
     assert.ok(!descriptions.some((line) => line.startsWith('- **Existing road upgrade.**')));

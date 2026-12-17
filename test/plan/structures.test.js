@@ -56,10 +56,6 @@ test('existingMask', () => {
     // The ranges have a tolerance for the stations' rounding
     assert.deepEqual(plain(existingMask(stations, [[10.0000001, 19.9999999]])), [0, 0, 1, 1, 1, 0, 0]);
     assert.deepEqual(plain(existingMask(stations, [[10.00001, 19.99999]])), [0, 0, 0, 1, 0, 0, 0]);
-
-    // Rebuilt existing roads aren't as built - they're new road
-    assert.deepEqual(plain(existingMask(stations, [[5, 15]], false)), [0, 1, 1, 1, 0, 0, 0]);
-    assert.deepEqual(plain(existingMask(stations, [[5, 15]], true)), [0, 0, 0, 0, 0, 0, 0]);
 });
 
 

@@ -21,9 +21,9 @@ test('auto, the plan config\'s marks', async () => {
     const lines = io.output.join('').split('\n');
     assert.deepEqual(lines.filter((line) => /^Features|^Existing road|^Option \d|^Place|^Config/.test(line)), [
         'Features: 0 streams, 0 roads, 0 trails, 1 exclusion area, 1 road of the site\'s',
-        'Existing road: stations 0.0 to 415.1 (Farm track) - its grade averages 0.4%, 3.3% over its steepest 15 meters',
+        'Existing road: stations 0.0 to 416.9 (Farm track) - its grade averages 0.4%, 3.3% over its steepest 15 meters',
         'Place: "Via Oak" passes through "Oak"',
-        'Option 0: "Existing Roads" - cost score 25.8, design warnings: 0',
+        'Option 0: "Existing Roads" - cost score 25.9, design warnings: 0',
         'Option 1: "New Road" - cost score 72.4, design warnings: 0',
         'Option 2: "Via Oak" - cost score 89.3, design warnings: 0',
         'Config: NOT acted on - pass through "Place 2" - it isn\'t within the site',

@@ -17,8 +17,8 @@ const limitations = '**Limitations.** The terrain is the USGS 3D Elevation Progr
 
 // The existing roads' upgrade line
 const upgrade = '- **Existing road upgrade.** An existing road is costed as an upgrade, with no earthwork - verify its width, grade, ' +
-    'and surface in the field. To widen, grade, curve, and surface it to the design criteria, the plan config\'s design criteria ' +
-    'rebuild the existing roads.';
+    'and surface in the field. To widen it, ease its curves, and surface it to the design criteria, the plan config\'s design ' +
+    'criteria rebuild the existing roads.';
 
 
 // Get a plan's draft's lines - its description's, and each option's, under their headings
@@ -196,12 +196,12 @@ test('draft, existing roads and added features', async () => {
     assert.deepEqual(lines.slice(lines.indexOf('# Option: Existing Roads'), lines.indexOf('# Option: Existing Roads') + 7), [
         '# Option: Existing Roads',
         '',
-        'It costs 11% more than the least-cost option, "New Road" - its cost score is 23.5. Its largest cost differences: culverts ' +
-            '7.7 more, existing road upgrade 7.1 more. It\'s 569 feet long and 14 feet wide, ' +
+        'It costs 13% more than the least-cost option, "New Road" - its cost score is 23.8. Its largest cost differences: culverts ' +
+            '7.7 more, existing road upgrade 7.4 more. It\'s 586 feet long and 14 feet wide, ' +
             'gravel, and its new road\'s maximum grade is 4.9%.',
         '',
-        '- **Line.** From the start, it runs east for about 310 feet and north for about 260 feet to the end.',
-        '- **Existing road.** It follows Mill Rd for 424 feet (stations 1+45 to 5+69) - as built, its grade averages 3.6%, and 5% ' +
+        '- **Line.** From the start, it runs east for about 270 feet and north for about 320 feet to the end.',
+        '- **Existing road.** It follows Mill Rd for 441 feet (stations 1+44 to 5+86) - as built, its grade averages 3.5%, and 5% ' +
             'over its steepest 50 feet.',
         upgrade
     ]);
@@ -253,8 +253,8 @@ test('draft, a meters plan down a steep plane', () => {
 
 
 test('draft, an existing road that\'s rebuilt', () => {
-    // The design criteria rebuild the existing road down a steep meters plane - its grade as it's built is the ground's,
-    // and the road's grade is designed (its alignment's elevations), with earthwork
+    // The design criteria rebuild the existing road down a steep meters plane - its grade as it's built is its own (its
+    // alignment's elevations), over the maximum grade, with earthwork
     const plan = planePlan({'units': 'meters', 'rise': 0.3});
     plan.criteria = {'existingRoads': 'rebuild'};
     plan.start = {'x': 50, 'y': 100};
@@ -269,19 +269,20 @@ test('draft, an existing road that\'s rebuilt', () => {
     assert.equal(
         lines[4],
         '**Design criteria.** Maximum grade 12%, minimum curve radius 15 meters, maximum retaining wall height 6 meters, maximum cut ' +
-            'or fill slope height 18 meters. The existing roads a road follows are rebuilt to them.'
+            'or fill slope height 18 meters. The existing roads a road follows are rebuilt in place to them, at their own grades.'
     );
     const ixOption = lines.indexOf('# Option: Down');
     assert.deepEqual(lines.slice(ixOption + 2, ixOption + 9), [
-        'The least-cost option - its cost score is 55.8. It\'s 100 meters long and 4.3 meters wide, gravel, and its maximum grade ' +
-            'is 36%.',
+        'The least-cost option - its cost score is 55.8. It\'s 100 meters long and 4.3 meters wide, gravel, and its new road\'s ' +
+            'maximum grade is 0%.',
         '',
         '- **Line.** From the start, it runs south for about 100 meters to the end.',
         '- **Existing road.** It follows an existing road for 100 meters (stations 0+000 to 0+100) - as built, its grade averages ' +
-            '30%, which is over the 12% maximum grade.',
-        '- **Existing road rebuild.** An existing road is rebuilt to the design criteria - widened, graded, curved, and surfaced, ' +
-            'and costed, as a new road is. Its earthwork is on the terrain, which has the existing road\'s bench - verify its width ' +
-            'and drainage in the field.',
+            '30%, and 36% over its steepest 15 meters, which is over the 12% maximum grade.',
+        '- **Existing road rebuild.** An existing road is rebuilt in place to the design criteria - widened and surfaced, its ' +
+            'curves that are tighter than the minimum radius eased, and costed as a new road is. Its grade is its own, with vertical ' +
+            'curves - a grade over the maximum grade is a design warning. Its earthwork is on the terrain, which has the existing ' +
+            'road\'s bench - verify its width and drainage in the field.',
         '- **Structures.** None.',
         '- **Earthwork.** 0 m³ of cut and 1,096 m³ of fill, with 1,096 m³ of borrow (import). It has no cut. Its deepest fill is ' +
             '3.0 meters (station 0+050).'

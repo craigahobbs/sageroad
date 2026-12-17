@@ -86,6 +86,11 @@ project's own procedure ("Performance work", below) takes precedence here.
   (drawn on its map, or set there by their latitudes and longitudes). A run infers nothing and asks no model - a plan's
   notes aren't acted on (they open its description), and the model's `found` members are an earlier SageRoad's, kept
   so old plans load.
+- An existing road that a plan config's design criteria rebuild is rebuilt in place: its route is the upgrade's
+  (`routeLattice` and `routeSearch` don't depend on it), its line is the road's but for its curves under the minimum
+  radius (`smoothCurves`), and its profile is the road's elevations with a new road's vertical curves (`designProfile`'s
+  `existingZ`) - its grade over the maximum grade is a design warning, not a failure. A route's runs along existing
+  roads are the roads' lines, their points between the route's points, too (`followRoads`).
 - A road doesn't overlap itself - it doesn't cross itself, or run back along itself (`lib/plan/route.js`'s
   `roadOverlaps`). A place to pass through that's a dead end off a road's way is passed by (`lib/plan/engineer.js`'s
   `routePath`), and the plan says how near - a road that overlaps itself yet isn't an option.

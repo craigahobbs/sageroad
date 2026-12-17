@@ -539,13 +539,6 @@ test('profileView, a bridge and an existing road', () => {
         `<text x="740.4" y="264" ${labelAttr} fill="#706e68" ${textStroke} font-weight="bold">Existing road</text>`
     ]);
 
-    // A rebuilt existing road's section isn't as built - it isn't shaded
-    const rebuiltPlan = fixturePlan();
-    rebuiltPlan.criteria = {...rebuiltPlan.criteria, 'existingRoads': 'rebuild'};
-    const rebuilt = drawings(rebuiltPlan, 1, 976).profileElements;
-    assert.equal(rebuilt.filter((element) => element.includes('fill="rgba(112,110,104,0.12)"')).length, 0);
-    assert.equal(rebuilt.filter((element) => element.includes('height="8" fill="#706e68"')).length, 1);
-
     // The cut and fill areas on either side of the bridge - there are none under it
     const areas = profileElements.filter((element) => element.startsWith('<polygon') && element.includes('stroke-width="0.5"'));
     assert.deepEqual(areas.map((element) => [element.match(/points="([^, ]*),/)[1], element.match(/ fill="([^"]*)"/)[1]]), [

@@ -148,8 +148,8 @@ A run of the plan:
 2. **Engineers the road options:**
    - **Existing Roads** - the least-cost road, following the site's existing roads where upgrading
      them costs less than a new road (if it follows any) - but not the roads the config rules out.
-     If the config's design criteria rebuild the existing roads, it follows them where they can be
-     rebuilt to the criteria, and it's costed as a new road.
+     If the config's design criteria rebuild the existing roads, it follows them the same way, and
+     rebuilds them in place - it's costed as a new road, at the existing roads' own grades.
    - **New Road** - the least-cost all-new road
    - **Another corridor** - the least-cost road around the middle of those two, through the middle of
      that way (named for its side - "West Corridor"), if it's a real choice: within the grade limit,
@@ -193,8 +193,9 @@ What a road is for, and what it must do, is its plan's config - there's nothing 
   rock cut slope, its maximum wall and slope heights, the depth of a stream crossing's fill that a
   bridge replaces (without it, a stream crossing is a culvert), and the work on the existing roads a
   road follows (`existingRoads`): an **upgrade** (the default - the road as it's built, reshaped,
-  with a gravel lift), or a **rebuild** - widened, graded, curved, and surfaced to the criteria, as a
-  new road is
+  with a gravel lift), or a **rebuild** in place - widened and surfaced to the criteria, its curves
+  that are tighter than the minimum radius eased, and costed as a new road, at its own grade (a
+  grade over the maximum grade is a design warning)
 - the **existing roads it rules out** - a private or closed road, say - by their names (a line each,
   as the site's map names them), which the options don't follow
 - its **marks** - the areas to avoid, the existing roads the USGS doesn't map, and the places to pass
@@ -303,7 +304,8 @@ average bid prices and low-volume road references):
 - **Existing road upgrades** (by area) - where an option follows an existing road, reshaping, a
   gravel lift, ditch cleaning, and minor widening replace the new road's earthwork, clearing,
   surfacing, and ditches - unless the design criteria rebuild the existing roads: a rebuilt road is
-  costed as a new road, its earthwork on the terrain (which has the existing road's bench)
+  costed as a new road, at its own grade, its earthwork on the terrain (which has the existing road's
+  bench)
 - **Mobilization** (10%)
 
 A plan's config can override any unit rate (`costRates`, in dollars per metric unit) for local prices.
@@ -606,19 +608,19 @@ profile's design, too.
 
 The route search follows the plan's existing roads (its `road` features, `lib/plan/roads.js`) where that costs less than
 a new road: a move along an existing road costs its length's upgrade, with no earthwork, grade limit, or culvert,
-and it turns as the road does. The route's runs along existing roads are the roads' lines and the option's
-`existingRoad` structures - from the minimum radius after the route joins a road to the minimum radius before it
-leaves it, so a junction's curve is new road. `--all-new` searches for an all-new road.
+and it turns as the road does. The route's runs along existing roads are the roads' lines - the roads' points
+between the route's points, too, so a road's curves are its own, not the chords between the route's points - and the
+option's `existingRoad` structures - from the minimum radius after the route joins a road to the minimum radius
+before it leaves it, so a junction's curve is new road. `--all-new` searches for an all-new road.
 
-If the design criteria rebuild the existing roads (`existingRoads` - `rebuild`), a move along an existing road costs
-its length's upgrade still - the existing roads are the route's way - but it's a new road's move otherwise: its grade
-penalty (along the road's line), its turns (a direction a move), and its culverts are a new road's, so the route
-leaves an existing road that's too steep or too sharply curved for the criteria. An existing road isn't in a stream's
-channel, upgraded or rebuilt - it's built beside the stream, though a map's stream line may be nearer it than the
-road's half-width. The rebuilt road's curves are
-smoothed to the minimum radius (only near the curves that are too tight, so it stays on the existing road's line
-elsewhere), its profile and structures are designed, and the model analyzes it as a new road - the `existingRoad`
-structures mark where it follows the existing roads.
+If the design criteria rebuild the existing roads (`existingRoads` - `rebuild`), the route is the same - a rebuilt
+road is built in place. Its curves that are tighter than the minimum radius are eased to it (only near those curves,
+so it stays on the existing road's line elsewhere), and its profile is the existing road's elevations - an eased
+curve's, too, so it's steeper where the curve is shorter - with a new road's vertical curves, which the new road's
+profile meets. Its structures are a new road's (its culverts, walls, and turnouts), and the model analyzes it as a new
+road, but for its grade: it's its own, so it isn't the option's maximum grade, and where it's over the maximum grade,
+it's one design warning for each existing road. The `existingRoad` structures mark where it follows the existing
+roads.
 
 A road is within its grade limit. Where a route's profile can't be - at the design grade, it can't reach the end
 point's ground, or an existing road's, or stay within the maximum depth of the ground (`design.js`'s `maxDepth` -

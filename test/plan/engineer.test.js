@@ -396,24 +396,24 @@ test('route, existing roads', () => {
     // the route joins it (the junction's curve is new road), to the end point.
     let {result, plan} = run(roadPlan(), ['route', 'plan.json', '-n', 'Road']);
     assert.deepEqual(result, {'code': 0, 'lines': [
-        'Option "Road": 569 feet long, 115 alignment points, max grade 0.3%, max cut 0.1, max fill 0.0',
-        'Existing road: stations 144.9 to 568.7 (Mill Rd) - its grade averages 3.6%, 5.0% over its steepest 50 feet',
+        'Option "Road": 586 feet long, 119 alignment points, max grade 0.3%, max cut 0.1, max fill 0.0',
+        'Existing road: stations 144.4 to 585.7 (Mill Rd) - its grade averages 3.5%, 5.0% over its steepest 50 feet',
         'Structures: 1 existing road, 1 culvert',
-        'Cost score: 23.5, design warnings: 0',
+        'Cost score: 23.8, design warnings: 0',
         'Wrote plan.json'
     ]});
     let [option] = plan.options;
     assert.deepEqual(option.structures, [
-        {'type': 'culvert', 'station': 54.9, 'name': 'Sag cross drain'},
-        {'type': 'existingRoad', 'station': 144.9, 'endStation': 568.7, 'name': 'Existing road'}
+        {'type': 'culvert', 'station': 54.6, 'name': 'Sag cross drain'},
+        {'type': 'existingRoad', 'station': 144.4, 'endStation': 585.7, 'name': 'Existing road'}
     ]);
     assert.ok('plan' in validatePlan(plan));
 
-    // The alignment is along the existing road (east at y = 47, then north at x = 329), on the ground - but for the 11
-    // points of its corner, which the route's move across it cuts
+    // The alignment is along the existing road's line (east at y = 47, then north at x = 329), on the ground - around its
+    // corner, too, which the route's move across it cuts (the road's corner is the alignment's)
     const onRoad = option.alignment.filter(({x, y}) => (y === 47 && x >= 141) || (x === 329 && y >= 47));
-    assert.equal(onRoad.length, 33 + 52);
-    assert.equal(option.alignment.filter(({x, y}) => y !== 47 && x !== 329).length, 11);
+    assert.equal(onRoad.length, 100);
+    assert.equal(option.alignment.filter(({x, y}) => y !== 47 && x !== 329).length, 0);
     assert.ok(onRoad.every(({x, y, z}) => x < 141 + 50 || Math.abs(z - (100 + 0.05 * y)) < 0.011));
     assert.deepEqual(
         [option.alignment[0], option.alignment.at(-1)],
@@ -447,40 +447,52 @@ test('route, existing roads', () => {
     delete unnamed.topography.features[0].name;
     assert.equal(
         run(unnamed, ['route', 'plan.json', '-n', 'Road']).result.lines[1],
-        'Existing road: stations 144.9 to 568.7 - its grade averages 3.6%, 5.0% over its steepest 50 feet'
+        'Existing road: stations 144.4 to 585.7 - its grade averages 3.5%, 5.0% over its steepest 50 feet'
     );
 });
 
 
 test('route, existing roads that are rebuilt', () => {
-    // The design criteria rebuild the existing road - the route curves across its corner at the minimum radius, rather
-    // than turning as the road does, and it follows the road beyond the corner. The road's run east of the corner is too
-    // short to be an existing road (two minimum radii, less the junctions' curves), so it's new road.
+    // The design criteria rebuild the existing road - it's built where the road is (its route is the upgraded road's),
+    // but its corner is eased to the minimum radius, and it's costed as a new road. Its grade is its own - on the road's
+    // line, its elevations are the road's ground - and the eased corner, which is shorter than the road around it, is at
+    // the road's elevations, so it's steeper (5.6%, over 50 feet).
     const roads = roadPlan();
     roads.criteria = {'existingRoads': 'rebuild'};
     const {result, plan} = run(roads, ['route', 'plan.json', '-n', 'Road']);
     assert.deepEqual(result, {'code': 0, 'lines': [
-        'Option "Road": 536 feet long, 109 alignment points, max grade 5.0%, max cut 0.1, max fill 0.1',
-        'Existing road: stations 376.6 to 535.9 (Mill Rd) - its grade averages 5.0%, 5.0% over its steepest 50 feet',
+        'Option "Road": 549 feet long, 111 alignment points, max grade 0.3%, max cut 0.4, max fill 0.0',
+        'Existing road: stations 144.1 to 548.5 (Mill Rd) - its grade averages 3.8%, 5.6% over its steepest 50 feet',
         'Structures: 1 existing road, 1 culvert, 1 turnout',
-        'Cost score: 34.9, design warnings: 0',
+        'Cost score: 36.1, design warnings: 0',
         'Wrote plan.json'
     ]});
     const [option] = plan.options;
     assert.deepEqual(option.structures, [
-        {'type': 'culvert', 'station': 54.6, 'name': 'Sag cross drain'},
-        {'type': 'turnout', 'station': 243, 'endStation': 293, 'side': 'left'},
-        {'type': 'existingRoad', 'station': 376.6, 'endStation': 535.9, 'name': 'Existing road'}
+        {'type': 'culvert', 'station': 54.9, 'name': 'Sag cross drain'},
+        {'type': 'existingRoad', 'station': 144.1, 'endStation': 548.5, 'name': 'Existing road'},
+        {'type': 'turnout', 'station': 249.3, 'endStation': 299.3, 'side': 'left'}
     ]);
     const x = option.alignment.map((point) => point.x);
     const y = option.alignment.map((point) => point.y);
     assert.ok(Math.min(...turnRadius(x, y).slice(2, -2)) >= 50);
-    assert.equal(option.alignment.filter((point) => point.x === 329 && point.y >= 47).length, 37);
+    const north = option.alignment.filter((point) => point.x === 329 && point.y >= 47);
+    assert.equal(north.length, 21);
+    assert.ok(north.every((point) => Math.abs(point.z - (100 + 0.05 * point.y)) < 0.006));
 
     // It's costed as a new road - there's no upgrade
     const analysis = analyzeOption(plan, 0, planTopo(plan));
     assert.deepEqual(analysis.warnings, []);
     assert.deepEqual(analysis.costs.find(({name}) => name === 'Existing road upgrade').cost, 0);
+
+    // Its grade over the maximum grade is the existing road's - it's a design warning, and the road's line is the same
+    const steep = run({...roads, 'criteria': {'existingRoads': 'rebuild', 'maxGrade': 4}}, ['route', 'plan.json', '-n', 'Road']);
+    const line = (alignment) => alignment.map((point) => [point.x, point.y]);
+    assert.deepEqual(line(steep.plan.options[0].alignment), line(option.alignment));
+    const steepWarnings = analyzeOption(steep.plan, 0, planTopo(steep.plan)).warnings;
+    assert.deepEqual(steepWarnings.filter((warning) => warning.includes('existing road')), [
+        'Grade 5.8% exceeds the maximum grade (4%) on 264 ft of the existing road from 1+44 to 5+49'
+    ]);
 });
 
 
@@ -570,17 +582,17 @@ test('options', () => {
     // an all-new road. The plan's options are in cost score order, the best first.
     const {result, written, plan} = run(roadPlan(), ['options', 'plan.json']);
     assert.deepEqual(result, {'code': 0, 'lines': [
-        'Option "Existing Roads": 569 feet long, 115 alignment points, max grade 0.3%, max cut 0.1, max fill 0.0',
-        'Existing road: stations 144.9 to 568.7 (Mill Rd) - its grade averages 3.6%, 5.0% over its steepest 50 feet',
+        'Option "Existing Roads": 586 feet long, 119 alignment points, max grade 0.3%, max cut 0.1, max fill 0.0',
+        'Existing road: stations 144.4 to 585.7 (Mill Rd) - its grade averages 3.5%, 5.0% over its steepest 50 feet',
         'Structures: 1 existing road, 1 culvert',
-        'Cost score: 23.5, design warnings: 0',
+        'Cost score: 23.8, design warnings: 0',
         'Option "New Road": 418 feet long, 85 alignment points, max grade 4.3%, max cut 0.2, max fill 0.0',
         'Structures: 1 turnout',
         'Cost score: 21.1, design warnings: 0',
         'No other corridor: "East Corridor" (through 235,188) is in the standard options\' corridor - its middle is an average ' +
             'of 31 feet from them (a corridor apart is 200 feet or more)',
         'Option 0: "New Road" - cost score 21.1, design warnings: 0',
-        'Option 1: "Existing Roads" - cost score 23.5, design warnings: 0',
+        'Option 1: "Existing Roads" - cost score 23.8, design warnings: 0',
         'Wrote plan.json'
     ], 'names': ['New Road', 'Existing Roads'], 'atEdge': false, 'corridorNote': 'Another corridor, "East Corridor" (through ' +
         '235,188), was engineered and not kept - it is in the standard options\' corridor - its middle is an average of 31 feet ' +
@@ -600,7 +612,7 @@ test('options', () => {
     const again = run(plan, ['options', 'plan.json', '-w', '20', '-s', 'asphalt']);
     assert.deepEqual(again.result.lines.slice(-4, -1), [
         'Option 0: "Trail" - cost score 19.6, design warnings: 0',
-        'Option 1: "Existing Roads" - cost score 36.4, design warnings: 0',
+        'Option 1: "Existing Roads" - cost score 36.9, design warnings: 0',
         'Option 2: "New Road" - cost score 44.0, design warnings: 0'
     ]);
     assert.deepEqual(again.plan.options.map(({section}) => section.width), [14, 20, 20]);

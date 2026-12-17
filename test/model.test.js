@@ -856,7 +856,9 @@ test('analyzeOption, existing road', () => {
 
 
 // A road east up a 30% plane, whose second half follows an existing road that the design criteria rebuild - it's new
-// road: its alignment elevations are designed, with earthwork, and its grade, curves, and stream crossings are checked
+// road: its alignment elevations are its own (its as-built grade, with vertical curves), with earthwork, and its curves
+// and stream crossings are checked. Its grade isn't the new road's - it's its own, and a grade over the maximum grade is a
+// warning of the existing road's.
 test('analyzeOption, existing road that\'s rebuilt', () => {
     const plan = planExistingRoad();
     plan.criteria = {'existingRoads': 'rebuild'};
@@ -864,9 +866,11 @@ test('analyzeOption, existing road that\'s rebuilt', () => {
     assert.deepEqual(analysis.alignment.map(({station, z}) => [station, z]), [[0, 100], [20, 106], [30, 109], [40, 150]]);
     assert.deepEqual(analysis.samples.map((sample) => sample.existing), new Array(13).fill(false));
     assert.deepEqual(analysis.samples.slice(-3).map((sample) => round(sample.z - sample.ground, 3)), [12.667, 25.333, 38]);
-    assert.deepEqual(analysis.grades.map(({grade, existing}) => [grade, existing]), [[30, false], [30, false], [410, false]]);
-    assert.deepEqual(analysis.warnings.slice(0, 4), [
-        'Grade 410.0% exceeds the maximum grade (12%) from 0+00 to 0+40',
+    assert.deepEqual(analysis.grades.map(({grade, existing}) => [grade, existing]), [[30, false], [30, true], [410, true]]);
+    assert.equal(analysis.maxGrade, 30);
+    assert.deepEqual(analysis.warnings.slice(0, 5), [
+        'Grade 30.0% exceeds the maximum grade (12%) from 0+00 to 0+20',
+        'Grade 410.0% exceeds the maximum grade (12%) on 20 ft of the existing road from 0+20 to 0+40',
         'The road grade at the end is 38.0 ft above the ground',
         'The West Creek crossing at 0+10 has no culvert or bridge',
         'The East Creek crossing at 0+30 has no culvert or bridge'
@@ -879,6 +883,10 @@ test('analyzeOption, existing road that\'s rebuilt', () => {
         [costs.Embankment, costs['Surfacing (gravel)'], costs['Ditches and cross drains'], costs['Existing road upgrade']],
         [9521.111, 400, 40, 0]
     );
+
+    // An existing road within the maximum grade has no grade warning
+    plan.criteria = {'existingRoads': 'rebuild', 'maxGrade': 410};
+    assert.ok(analyze(plan).warnings.every((warning) => !warning.startsWith('Grade')));
 
     // An upgraded existing road is as built
     plan.criteria = {'existingRoads': 'upgrade'};

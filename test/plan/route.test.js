@@ -75,10 +75,16 @@ test('smoothCurves', () => {
     assert.ok(radiusMin >= 33 && radiusMin < 34);
 
     // A polyline that needs no smoothing is only resampled
-    const resampled = smoothCurves([[0, 0], [50, 0], [60, 30]], 10, 5);
-    assert.deepEqual(plain(resampled), {...expected['smooth-none'], 'ranges': []});
+    const {resampled, ...smoothed} = smoothCurves([[0, 0], [50, 0], [60, 30]], 10, 5);
+    assert.deepEqual(plain(smoothed), {...expected['smooth-none'], 'ranges': []});
     const polyline = resamplePolyline([0, 50, 60], [0, 0, 30], 10);
-    assert.deepEqual(plain(resampled), plain({'x': polyline.x, 'y': polyline.y, 'ranges': []}));
+    assert.deepEqual(plain(smoothed), plain({'x': polyline.x, 'y': polyline.y, 'ranges': []}));
+
+    // The polyline before it's smoothed is the resampled polyline
+    assert.deepEqual(plain(resampled), plain(polyline));
+    assert.deepEqual(
+        plain(smoothCurves([[0, 0], [100, 0], [100, 100]], 5, 30).resampled), plain(resamplePolyline([0, 100, 100], [0, 0, 100], 5))
+    );
 });
 
 
@@ -353,56 +359,22 @@ function searchRebuilt(plan, existingRoads) {
 
 
 test('routeSearch, existing roads that are rebuilt', () => {
-    // A rebuilt road's turns are a new road's - a direction a move - so the route leaves the existing road's corner for
-    // a curve, and rejoins it beyond the corner
-    const upgraded = searchRebuilt(roadPlan(), 'upgrade');
-    assert.deepEqual(upgraded.headings.slice(11, 14), [0, 3, 4]);
-    const rebuilt = searchRebuilt(roadPlan(), 'rebuild');
-    assert.deepEqual(rebuilt.path, [
-        ...latticeLine(47, 47, 1, 0, 9), [282, 70.5], [305.5, 94], ...latticeLine(329, 141, 0, 1, 10)
-    ]);
-    assert.deepEqual(rebuilt.existing, [
-        ...new Array(5).fill(false), ...new Array(4).fill(true), ...new Array(3).fill(false), ...new Array(9).fill(true)
-    ]);
-    assert.deepEqual(rebuilt.headings, [null, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, ...new Array(9).fill(4)]);
-
-    // A rebuilt road's grade is designed - a road straight up a 16% slope is too steep for the 11% design grade, so the
-    // route leaves it
+    // A rebuilt road is built where the existing road is - its route is the upgraded road's: around the road's corner,
+    // straight up a 16% slope (steeper than the 11% design grade), and across a stream that has costly culverts
     const steep = planePlan({'rise': 0.16, 'size': 41});
     steep.topography.features = [{'type': 'road', 'name': 'Steep Rd', 'points': [{'x': 200, 'y': 0}, {'x': 200, 'y': 400}]}];
     steep.start = {'x': 200, 'y': 23.5};
     steep.end = {'x': 200, 'y': 282};
-    assert.deepEqual(searchRebuilt(steep, 'upgrade').existing, [false, ...new Array(11).fill(true)]);
-    const steepRebuilt = searchRebuilt(steep, 'rebuild');
-    assert.deepEqual(steepRebuilt.path, [
-        [200, 23.5], [188, 70.5], [164.5, 117.5], [141, 164.5], [141, 188], [164.5, 235], [188, 258.5], [200, 282]
-    ]);
-    assert.deepEqual(steepRebuilt.existing, [false, true, false, false, false, false, false, true]);
-
-    // A rebuilt road's grade is its line's - a road across a steep (60%) slope, at a gentle angle to the lattice, is on
-    // the road's nodes above and below its line, so the ground's grade between them is steep, but the road's isn't: the
-    // route follows the road
-    const side = planePlan({'rise': 0.6, 'size': 41});
-    side.topography.features = [{'type': 'road', 'name': 'Side Rd', 'points': [{'x': 0, 'y': 90}, {'x': 400, 'y': 145}]}];
-    side.start = {'x': 23.5, 'y': 94};
-    side.end = {'x': 376, 'y': 141};
-    const sideRebuilt = searchRebuilt(side, 'rebuild');
-    assert.deepEqual(sideRebuilt.path, [
-        ...latticeLine(23.5, 94, 1, 0, 6), ...latticeLine(188, 117.5, 1, 0, 7), [376, 141]
-    ]);
-    assert.deepEqual(sideRebuilt.existing, [false, ...new Array(13).fill(true)]);
-
-    // A rebuilt road's stream crossing needs a culvert - an upgraded road has its own, so the route follows it the long
-    // way around, to cross the stream there, but a rebuilt road's crossing costs as much as a new road's
-    const plan = roadPlan([[47, 188], [47, 329], [141, 329], [141, 188]]);
-    plan.start = {'x': 47, 'y': 188};
-    plan.end = {'x': 141, 'y': 188};
-    plan.topography.features.push({'type': 'stream', 'points': [{'x': 105, 'y': 0}, {'x': 105, 'y': 400}]});
-    plan.costRates = {'culvertEnds': 100000};
-    assert.deepEqual(searchRebuilt(plan, 'upgrade').existing, [false, ...new Array(12).fill(true)]);
-    const crossing = searchRebuilt(plan, 'rebuild');
-    assert.deepEqual(crossing.path, latticeLine(47, 188, 1, 0, 5));
-    assert.deepEqual(crossing.existing, new Array(5).fill(false));
+    const crossing = roadPlan([[47, 188], [47, 329], [141, 329], [141, 188]]);
+    crossing.start = {'x': 47, 'y': 188};
+    crossing.end = {'x': 141, 'y': 188};
+    crossing.topography.features.push({'type': 'stream', 'points': [{'x': 105, 'y': 0}, {'x': 105, 'y': 400}]});
+    crossing.costRates = {'culvertEnds': 100000};
+    for (const [plan, moves] of [[roadPlan(), 19], [steep, 11], [crossing, 12]]) {
+        const rebuilt = searchRebuilt(plan, 'rebuild');
+        assert.deepEqual(rebuilt, searchRebuilt(plan, 'upgrade'));
+        assert.equal(rebuilt.existing.filter((isExisting) => isExisting).length, moves);
+    }
 });
 
 
@@ -454,6 +426,30 @@ test('followRoads', () => {
 
     // A path without existing roads
     assert.deepEqual(followRoads(path, flags('00000000000'), roads, 23.5, 40, 10), {'points': path, 'ranges': []});
+});
+
+
+test('followRoads, the road\'s line', () => {
+    // A road that winds between the route's points - east, a jog north, east, and back south. The route follows the
+    // road's line: between two of its points on the road, the road's points between them are the route's, too. A route
+    // point that's at a road's point (100,50) isn't repeated.
+    const road = (points) => lineIndex([{'type': 'road', 'points': points.map(([x, y]) => ({x, y}))}], 'road', 100);
+    const winding = road([[0, 50], [60, 50], [60, 56], [100, 56], [100, 50], [160, 50]]);
+    const path = latticeLine(23.5, 47, 1, 0, 6);
+    const flags = (text) => Array.from(text, (flag) => flag === '1');
+    const {points, ranges} = followRoads(path, flags('011111'), winding, 23.5, 10, 10);
+    assert.deepEqual(points, [
+        [23.5, 47], [47, 50], [60, 50], [60, 56], [70.5, 56], [100, 56], [100, 50], [117.5, 50], [141, 47]
+    ]);
+    assert.deepEqual(ranges, [[0, polylineStations(points.map((point) => point[0]), points.map((point) => point[1])).at(-1)]]);
+
+    // A road that loops away from the route between two of its points - a hairpin north - isn't the road the route
+    // follows there (the route's move is across the hairpin's legs), so the route's line is the move's
+    const hairpin = road([[0, 50], [60, 50], [60, 200], [70, 200], [70, 52], [160, 52]]);
+    assert.deepEqual(
+        followRoads([[23.5, 47], [47, 47], [94, 47], [117.5, 47]], flags('0111'), hairpin, 23.5, 10, 10).points,
+        [[23.5, 47], [47, 50], [94, 52], [117.5, 47]]
+    );
 });
 
 
