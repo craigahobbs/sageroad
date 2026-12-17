@@ -2,6 +2,12 @@
 
 ## 2026-12-17
 
+- [dbf99b0](https://github.com/craigahobbs/sageroad/commit/dbf99b0) - Fail a run whose site's roads can't be fetched, run an existing road to the road's end, and count a stream crossing once
+
+- [b90a66c](https://github.com/craigahobbs/sageroad/commit/b90a66c) - Give the application PNG icons, as markdown-up and picoshelf have
+
+## 2026-12-17
+
 - [1868a62](https://github.com/craigahobbs/sageroad/commit/1868a62) - Rebuild an existing road in place, at its own grade - and follow a road's own line, not the chords of its curves
 
 ## 2026-12-17
