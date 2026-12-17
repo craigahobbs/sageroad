@@ -57,7 +57,7 @@ function offlineWorker(scope, version, files) {
     });
 }
 
-offlineWorker(self, "fe932d4f460fc6cb", [
+offlineWorker(self, "9236206cd8aefa08", [
     "app.css",
     "apple-touch-icon.png",
     "favicon-32.png",

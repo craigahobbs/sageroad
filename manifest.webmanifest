@@ -2,7 +2,6 @@
     "name": "SageRoad",
     "short_name": "SageRoad",
     "description": "SageRoad engineers low-volume roads on USGS lidar terrain, and views their road plans in 3D",
-    "id": "./",
     "start_url": "./",
     "scope": "./",
     "display": "standalone",
