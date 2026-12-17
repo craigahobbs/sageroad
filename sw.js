@@ -57,8 +57,14 @@ function offlineWorker(scope, version, files) {
     });
 }
 
-offlineWorker(self, "ae16d22dbb4ae24c", [
+offlineWorker(self, "fe932d4f460fc6cb", [
     "app.css",
+    "apple-touch-icon.png",
+    "favicon-32.png",
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+    "icon.svg",
     "index.html",
     "lib/app.js",
     "lib/args.js",
@@ -101,7 +107,6 @@ offlineWorker(self, "ae16d22dbb4ae24c", [
     "lib/view3d.js",
     "lib/viewPages.js",
     "manifest.webmanifest",
-    "sageroad.svg",
     "schema-markdown/lib/parser.js",
     "schema-markdown/lib/schema.js",
     "schema-markdown/lib/schemaUtil.js",
