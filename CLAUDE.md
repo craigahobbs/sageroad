@@ -151,10 +151,11 @@ project's own procedure ("Performance work", below) takes precedence here.
   its icon is `static/icon.svg`, in the subset of SVG that javascript-build's icon renderer draws (paths and shapes -
   the road is a gap in the ground's path, not a mask), and its PNGs (`make icons` - the favicon's, the home screen's,
   and the manifest's) are committed. The staging (`lib/webSite.js`, run by `tools/webSite.js` - `make app`) checks
-  the staged site (every link, manifest icon, and import is the site's, every module is imported, and its only web
-  addresses are the USGS's and text), and writes the service worker script (`sw.js`, at the
-  site's root - `offline.js` as a classic script, so it has no imports and one export) with the site's version, a
-  digest of its files. The page registers it (its element's `data-offline` attribute is its URL -
+  the staged site (every link, manifest icon, and import is the site's, every module is imported, its only web
+  addresses are the USGS's and text, and the manifest has no `id` - an app's ID is resolved against the site's origin,
+  so `"id": "./"` would be every craigahobbs.github.io app's, and installing one replaces the other: the application's
+  ID is its start URL), and writes the service worker script (`sw.js`, at the site's root - `offline.js` as a
+  classic script, so it has no imports and one export) with the site's version, a digest of its files. The page registers it (its element's `data-offline` attribute is its URL -
   `SageRoadApp.startOffline`), and a new version that's waiting is the page's update notice. `offline.js` and
   `webSite.js` aren't the page's modules - `make app` doesn't stage them. SageRoad's old address, `viewer/`, is a
   redirect page (`static/viewer/index.html`) - the archived Python package's 1.1.0 release (its PyPI page, its page's

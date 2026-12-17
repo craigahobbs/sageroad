@@ -100,16 +100,18 @@ test('checkSite', () => {
     const files = siteFixture();
     assert.deepEqual(checkSite(reader(files), siteFiles(Object.keys(files))), []);
 
-    // A link that isn't the site's, a manifest icon that isn't, a bare import (a worker has no import map), an import that
-    // isn't the site's, a module that isn't imported, and a web address that isn't the USGS's
+    // A link that isn't the site's, a manifest ID (it's the site origin's), a manifest icon that isn't the site's, a bare
+    // import (a worker has no import map), an import that isn't the site's, a module that isn't imported, and a web
+    // address that isn't the USGS's
     const bad = siteFixture();
     bad['index.html'] = bad['index.html'].replace('app.css', 'other.css');
-    bad['manifest.webmanifest'] = '{"icons": [{"src": "icon.svg"}, {"src": "icon-512.png"}]}';
+    bad['manifest.webmanifest'] = '{"id": "./", "icons": [{"src": "icon.svg"}, {"src": "icon-512.png"}]}';
     bad['lib/model.js'] = "import {parse} from 'schema-markdown/lib/parser.js';";
     bad['lib/plan/browser/worker.js'] = "import {workerMessage} from './other.js';";
     bad['lib/plan/unused.js'] = 'export const unused = 1;';
     bad['app.css'] = '@import url(https://fonts.example.com/font.css);';
     assert.deepEqual(checkSite(reader(bad), siteFiles(Object.keys(bad))), [
+        'manifest.webmanifest: the "id" is resolved against the site\'s origin - the application\'s ID is its start URL',
         'manifest.webmanifest: the icon "icon-512.png" isn\'t the site\'s',
         'index.html: the link "other.css" isn\'t the site\'s',
         'lib/plan/browser/worker.js: the import "./other.js" isn\'t the site\'s',
