@@ -56,6 +56,10 @@ test('existingMask', () => {
     // The ranges have a tolerance for the stations' rounding
     assert.deepEqual(plain(existingMask(stations, [[10.0000001, 19.9999999]])), [0, 0, 1, 1, 1, 0, 0]);
     assert.deepEqual(plain(existingMask(stations, [[10.00001, 19.99999]])), [0, 0, 0, 1, 0, 0, 0]);
+
+    // Rebuilt existing roads aren't as built - they're new road
+    assert.deepEqual(plain(existingMask(stations, [[5, 15]], false)), [0, 1, 1, 1, 0, 0, 0]);
+    assert.deepEqual(plain(existingMask(stations, [[5, 15]], true)), [0, 0, 0, 0, 0, 0, 0]);
 });
 
 
@@ -113,6 +117,16 @@ test('designStructures, culverts and turnouts', () => {
         {'type': 'culvert', 'station': 102, 'diameter': 3, 'name': 'stream culvert'},
         {'type': 'turnout', 'station': 175, 'endStation': 225, 'side': 'right'},
         {'type': 'culvert', 'station': 300, 'diameter': 3, 'name': 'stream culvert'}
+    ]);
+
+    // A rebuilt existing road is new road - its stream crossing has a culvert, and it has turnouts (it's a structure
+    // still)
+    const rebuild = {...design, 'rebuild': true};
+    assert.deepEqual(designStructures(topo, rebuild, x, y, stations, level, flat, [[200, 400]]), [
+        {'type': 'culvert', 'station': 102, 'diameter': 3, 'name': 'stream culvert'},
+        {'type': 'turnout', 'station': 175, 'endStation': 225, 'side': 'right'},
+        {'type': 'existingRoad', 'station': 200, 'endStation': 400, 'name': 'Existing road'},
+        {'type': 'culvert', 'station': 302, 'diameter': 3, 'name': 'stream culvert'}
     ]);
 
     // Without the existing road - a turnout at the road's middle, on the right of level ground

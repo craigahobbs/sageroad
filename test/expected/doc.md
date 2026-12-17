@@ -65,16 +65,17 @@ Cost rate overrides, in nominal US dollars per metric unit
 
 The road design criteria
 
-| Name           | Type                     | Attributes            | Description                                                                                                                                              |
-|----------------|--------------------------|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| width          | float                    | optional<br>value > 0 | The road width, including shoulders (default is 14 feet / 4.3 meters)                                                                                    |
-| surface        | [Surface](#enum-surface) | optional              | The road surface (default is "gravel")                                                                                                                   |
-| maxGrade       | float                    | optional<br>value > 0 | The maximum road grade, in percent (default is 12)                                                                                                       |
-| minRadius      | float                    | optional<br>value > 0 | The minimum centerline curve radius (default is 50 feet / 15 meters)                                                                                     |
-| rockCutSlope   | float                    | optional<br>value > 0 | The rock cut slope ratio, horizontal run per unit of vertical rise (default is 0.5)                                                                      |
-| maxWallHeight  | float                    | optional<br>value > 0 | The maximum retaining wall height (default is 20 feet / 6 meters)                                                                                        |
-| maxSlopeHeight | float                    | optional<br>value > 0 | The maximum cut or fill slope height (default is 60 feet / 18 meters) - a slope that doesn't meet the ground (daylight) within it needs a retaining wall |
-| bridgeFill     | float                    | optional<br>value > 0 | The depth of a stream crossing's fill that a bridge replaces (default is none - a stream crossing is a culvert)                                          |
+| Name           | Type                                       | Attributes            | Description                                                                                                                                              |
+|----------------|--------------------------------------------|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| width          | float                                      | optional<br>value > 0 | The road width, including shoulders (default is 14 feet / 4.3 meters)                                                                                    |
+| surface        | [Surface](#enum-surface)                   | optional              | The road surface (default is "gravel")                                                                                                                   |
+| maxGrade       | float                                      | optional<br>value > 0 | The maximum road grade, in percent (default is 12)                                                                                                       |
+| minRadius      | float                                      | optional<br>value > 0 | The minimum centerline curve radius (default is 50 feet / 15 meters)                                                                                     |
+| rockCutSlope   | float                                      | optional<br>value > 0 | The rock cut slope ratio, horizontal run per unit of vertical rise (default is 0.5)                                                                      |
+| maxWallHeight  | float                                      | optional<br>value > 0 | The maximum retaining wall height (default is 20 feet / 6 meters)                                                                                        |
+| maxSlopeHeight | float                                      | optional<br>value > 0 | The maximum cut or fill slope height (default is 60 feet / 18 meters) - a slope that doesn't meet the ground (daylight) within it needs a retaining wall |
+| bridgeFill     | float                                      | optional<br>value > 0 | The depth of a stream crossing's fill that a bridge replaces (default is none - a stream crossing is a culvert)                                          |
+| existingRoads  | [ExistingRoadWork](#enum-existingroadwork) | optional              | The work on the existing roads a road follows (default is "upgrade")                                                                                     |
 
 ### typedef ElevationRow
 
@@ -93,6 +94,15 @@ An elevation data source
 | name | string | len(value) > 0             | The source's name             |
 | date | string | optional<br>len(value) > 0 | The source's publication date |
 | url  | string | optional<br>len(value) > 0 | The source's URL              |
+
+### enum ExistingRoadWork
+
+The work on the existing roads a road follows
+
+| Value   | Description                                                                                                                                                                                                        |
+|---------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| upgrade | An existing road is upgraded as it's built - it's costed at the existing road upgrade rate (reshaping, a gravel lift, ditch cleaning, and minor widening), with no earthwork, and its grade and curves are its own |
+| rebuild | An existing road is rebuilt to the design criteria - widened, graded, curved, and surfaced, and costed, as a new road is (its earthwork is on the terrain, which has the existing road's bench)                    |
 
 ### struct Feature
 
@@ -273,13 +283,13 @@ first alignment point.
 
 A special engineering structure type
 
-| Value         | Description                                                                                                                                                                                                                                                         |
-|---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| retainingWall | A retaining wall supports a fill or cut where the side slope is too steep to daylight                                                                                                                                                                               |
-| bridge        | A bridge spans a stream or ravine - there is no earthwork within the span                                                                                                                                                                                           |
-| culvert       | A culvert carries a stream or ditch water under the road                                                                                                                                                                                                            |
-| turnout       | A turnout widens a single-lane road for passing (10 feet / 3 meters)                                                                                                                                                                                                |
-| existingRoad  | The option follows an existing road - it's costed at the existing road upgrade rate, with no earthwork or clearing. Its as-built grade follows the ground (alignment elevations within it are ignored), and its grade, curves, and stream crossings aren't checked. |
+| Value         | Description                                                                                                                                                                                                                                                                                                                                                                                    |
+|---------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| retainingWall | A retaining wall supports a fill or cut where the side slope is too steep to daylight                                                                                                                                                                                                                                                                                                          |
+| bridge        | A bridge spans a stream or ravine - there is no earthwork within the span                                                                                                                                                                                                                                                                                                                      |
+| culvert       | A culvert carries a stream or ditch water under the road                                                                                                                                                                                                                                                                                                                                       |
+| turnout       | A turnout widens a single-lane road for passing (10 feet / 3 meters)                                                                                                                                                                                                                                                                                                                           |
+| existingRoad  | The option follows an existing road - it's costed at the existing road upgrade rate, with no earthwork or clearing. Its as-built grade follows the ground (alignment elevations within it are ignored), and its grade, curves, and stream crossings aren't checked. If the design criteria rebuild the existing roads, it's a new road - this marks where the option follows an existing road. |
 
 ### enum Surface
 

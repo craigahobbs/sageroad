@@ -1,8 +1,8 @@
-import {bestRoad, corridorReason} from '../../lib/plan/engineer.js';
+import {analyzeOption, planText, planTopo, validatePlan} from '../../lib/model.js';
+import {bestRoad, corridorReason, roadArguments, standardOptions} from '../../lib/plan/engineer.js';
 import {blockedPlan, designArgs, elevationGrid, expected, hillPlan, planePlan, roadPlan, valleyPlan} from './roadFixtures.js';
 import {optionsCommand, optionsUsage, routeCommand, routeUsage} from '../../lib/plan/cli.js';
-import {planText, validatePlan} from '../../lib/model.js';
-import {polylineStations, roadOverlaps} from '../../lib/plan/route.js';
+import {polylineStations, roadOverlaps, turnRadius} from '../../lib/plan/route.js';
 import assert from 'node:assert/strict';
 import {createDesign} from '../../lib/plan/design.js';
 import test from 'node:test';
@@ -452,6 +452,38 @@ test('route, existing roads', () => {
 });
 
 
+test('route, existing roads that are rebuilt', () => {
+    // The design criteria rebuild the existing road - the route curves across its corner at the minimum radius, rather
+    // than turning as the road does, and it follows the road beyond the corner. The road's run east of the corner is too
+    // short to be an existing road (two minimum radii, less the junctions' curves), so it's new road.
+    const roads = roadPlan();
+    roads.criteria = {'existingRoads': 'rebuild'};
+    const {result, plan} = run(roads, ['route', 'plan.json', '-n', 'Road']);
+    assert.deepEqual(result, {'code': 0, 'lines': [
+        'Option "Road": 536 feet long, 109 alignment points, max grade 5.0%, max cut 0.1, max fill 0.1',
+        'Existing road: stations 376.6 to 535.9 (Mill Rd) - its grade averages 5.0%, 5.0% over its steepest 50 feet',
+        'Structures: 1 existing road, 1 culvert, 1 turnout',
+        'Cost score: 34.9, design warnings: 0',
+        'Wrote plan.json'
+    ]});
+    const [option] = plan.options;
+    assert.deepEqual(option.structures, [
+        {'type': 'culvert', 'station': 54.6, 'name': 'Sag cross drain'},
+        {'type': 'turnout', 'station': 243, 'endStation': 293, 'side': 'left'},
+        {'type': 'existingRoad', 'station': 376.6, 'endStation': 535.9, 'name': 'Existing road'}
+    ]);
+    const x = option.alignment.map((point) => point.x);
+    const y = option.alignment.map((point) => point.y);
+    assert.ok(Math.min(...turnRadius(x, y).slice(2, -2)) >= 50);
+    assert.equal(option.alignment.filter((point) => point.x === 329 && point.y >= 47).length, 37);
+
+    // It's costed as a new road - there's no upgrade
+    const analysis = analyzeOption(plan, 0, planTopo(plan));
+    assert.deepEqual(analysis.warnings, []);
+    assert.deepEqual(analysis.costs.find(({name}) => name === 'Existing road upgrade').cost, 0);
+});
+
+
 // A plan of six valleys down to the south, 400 feet apart (each drains 7 acres), without streams - 2,400 x 800 feet. The
 // start point is west of the first valley's bottom, and the end point is east of it - or, with "far", east of the last
 // valley's. With "road", an existing road is between the start point and the first valley's end point.
@@ -695,6 +727,22 @@ test('options, no road within the grade limit', () => {
     assert.equal(shortRun.result.code, 1);
     assert.ok(shortRun.result.lines.at(-1).startsWith('error: no road within the 11% grade limit - '));
     assert.equal(shortRun.written, null);
+
+    // The description's notes of a standard option that isn't a road - the other is
+    const notes = (notesPlan) => standardOptions(notesPlan, planTopo(notesPlan), roadArguments()).notes;
+    assert.deepEqual(notes(corridorPlan()), [
+        'An all-new road, "New Road", was engineered and not kept - it isn\'t a road: no road within the 11% grade limit - the ' +
+            'profile ends 58.0 feet below the end point (try other via points, a longer corridor, or a steeper grade).'
+    ]);
+    assert.deepEqual(notes(steep), [
+        'A road that follows the existing roads, "Existing Roads", was engineered and not kept - it isn\'t a road: no road within ' +
+            'the 11% grade limit - the profile can\'t reach the existing road at station 74 (try other via points, a longer ' +
+            'corridor, or a steeper grade).'
+    ]);
+    assert.deepEqual(notes(roadPlan()), []);
+    const neither = corridorPlan();
+    neither.topography.features.shift();
+    assert.deepEqual(notes(neither), []);
 });
 
 

@@ -25,6 +25,9 @@ function pythonDesign(design) {
         'cutSlope': design.cut_slope,
         'fillSlope': design.fill_slope,
 
+        // The existing roads are upgraded - the Python tools' route search didn't follow existing roads
+        'rebuild': false,
+
         // The planning tools' stations are at least 5 feet (1.5 meters) apart - the Python tools' had no least interval
         'stationInterval': design.feet ? 5 : 1.5,
         'costCut': design.cost_cut,
@@ -98,6 +101,10 @@ test('createDesign', () => {
     assert.equal(criteria.costLength, createDesign(planePlan(), designArgs({'width': 30, 'surface': 'asphalt'})).costLength);
     const argued = createDesign(criteriaPlan, designArgs({'width': 12, 'surface': 'native'}));
     assert.deepEqual([argued.width, argued.surface, argued.turnoutSpacing], [12, 'native', 400]);
+
+    // The design criteria rebuild the existing roads, or upgrade them
+    assert.equal(createDesign({...planePlan(), 'criteria': {'existingRoads': 'rebuild'}}, designArgs()).rebuild, true);
+    assert.equal(createDesign({...planePlan(), 'criteria': {'existingRoads': 'upgrade'}}, designArgs()).rebuild, false);
     const plain = createDesign(planePlan(), designArgs({'surface': null}));
     assert.deepEqual([plain.width, plain.surface], [14, 'gravel']);
 });

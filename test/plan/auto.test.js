@@ -154,6 +154,51 @@ test('auto, the roads the plan config rules out', async () => {
 });
 
 
+test('auto, existing roads that are rebuilt', async () => {
+    // The site has an existing road from the start point to the end point, which the plan config rebuilds - the
+    // "Existing Roads" option follows it, and it's a new road: it has turnouts, and a culvert where it crosses the draw
+    // (an upgraded road has its own), and it's costed as a new road
+    const base = autoSite();
+    const roads = [siteRoad(base, 'Mill Rd', [[150, 150], [448.87, 372.07]])];
+    const io = await runAuto(autoSite({'criteria': {'existingRoads': 'rebuild'}}), {roads});
+    assert.equal(io.code, 0);
+    assert.deepEqual(io.output.join('').split('\n').filter((line) => /^Option \d/.test(line)), [
+        'Option 0: "Existing Roads" - cost score 71.8, design warnings: 0',
+        'Option 1: "New Road" - cost score 72.4, design warnings: 0',
+        'Option 2: "North Corridor" - cost score 98.3, design warnings: 0'
+    ]);
+    assert.deepEqual(io.plan.options[0].structures.map(({type}) => type), ['existingRoad', 'turnout', 'turnout', 'culvert', 'turnout']);
+    assert.deepEqual(io.plan.topography.features.map(({type, name}) => [type, name]), [['road', 'Mill Rd'], ['stream', 'Draw 1']]);
+
+    // The plan's description says so
+    const {descriptions} = io;
+    assert.ok(descriptions.find((line) => line.startsWith('**Design criteria.**')).endsWith(
+        ' The existing roads a road follows are rebuilt to them.'
+    ));
+    assert.ok(descriptions.some((line) => line.startsWith('- **Existing road rebuild.**')));
+    assert.ok(!descriptions.some((line) => line.startsWith('- **Existing road upgrade.**')));
+
+    // Upgraded, the existing road has no structures of its own
+    const upgraded = await runAuto(autoSite(), {roads});
+    assert.deepEqual(upgraded.plan.options[0].structures.map(({type}) => type), ['existingRoad']);
+    assert.ok(upgraded.descriptions.some((line) => line.startsWith('- **Existing road upgrade.**')));
+});
+
+
+test('auto, the standard option that isn\'t a road', async () => {
+    // The site is a steep plane, with an existing road straight up it, from the start point to the end point - there's no
+    // all-new road within the grade limit, and the plan's description says why
+    const base = autoSite();
+    const roads = [siteRoad(base, 'Hill Rd', [[150, 150], [448.87, 372.07]])];
+    const io = await runAuto(base, {roads, 'elevation': (east, north) => 1700 + 0.3 * (north - siteNorth)});
+    assert.equal(io.code, 0);
+    assert.deepEqual(io.plan.options.map(({name}) => name), ['Existing Roads']);
+    const options = io.descriptions.find((line) => line.startsWith('**Options.**'));
+    assert.ok(options.startsWith('**Options.** An all-new road, "New Road", was engineered and not kept - it isn\'t a road: no road ' +
+        'within the 11% grade limit'), options);
+});
+
+
 test('auto, failures', async () => {
     // There's no route - the end point is in an exclusion area - and the site isn't enlarged
     const base = autoSite();

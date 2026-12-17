@@ -81,10 +81,11 @@ project's own procedure ("Performance work", below) takes precedence here.
   tests' files are made by `test/plan/tiffHelpers.js`.
 - All of SageRoad's functionality is the application's - there are no command line planning flows. Judgment that a
   procedure can do is the tools' (`auto` - the other corridor, enlarging a site that's too small, the unmapped draws a
-  road crosses), and what only a person knows is the plan config's: its design criteria (a bridge's fill, too), the
-  existing roads it rules out, and its marks (drawn on its map, or set there by their latitudes and longitudes). A run
-  infers nothing and asks no model - a plan's notes aren't acted on (they open its description), and the model's `found`
-  members are an earlier SageRoad's, kept so old plans load.
+  road crosses), and what only a person knows is the plan config's: its design criteria (a bridge's fill, too, and
+  whether the existing roads a road follows are upgraded or rebuilt), the existing roads it rules out, and its marks
+  (drawn on its map, or set there by their latitudes and longitudes). A run infers nothing and asks no model - a plan's
+  notes aren't acted on (they open its description), and the model's `found` members are an earlier SageRoad's, kept
+  so old plans load.
 - A road doesn't overlap itself - it doesn't cross itself, or run back along itself (`lib/plan/route.js`'s
   `roadOverlaps`). A place to pass through that's a dead end off a road's way is passed by (`lib/plan/engineer.js`'s
   `routePath`), and the plan says how near - a road that overlaps itself yet isn't an option.

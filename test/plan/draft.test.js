@@ -17,7 +17,8 @@ const limitations = '**Limitations.** The terrain is the USGS 3D Elevation Progr
 
 // The existing roads' upgrade line
 const upgrade = '- **Existing road upgrade.** An existing road is costed as an upgrade, with no earthwork - verify its width, grade, ' +
-    'and surface in the field.';
+    'and surface in the field. To widen, grade, curve, and surface it to the design criteria, the plan config\'s design criteria ' +
+    'rebuild the existing roads.';
 
 
 // Get a plan's draft's lines - its description's, and each option's, under their headings
@@ -247,6 +248,43 @@ test('draft, a meters plan down a steep plane', () => {
         upgrade,
         '- **Structures.** None.',
         '- **Earthwork.** 0 m³ of cut and 0 m³ of fill. It has no cut. It has no fill.'
+    ]);
+});
+
+
+test('draft, an existing road that\'s rebuilt', () => {
+    // The design criteria rebuild the existing road down a steep meters plane - its grade as it's built is the ground's,
+    // and the road's grade is designed (its alignment's elevations), with earthwork
+    const plan = planePlan({'units': 'meters', 'rise': 0.3});
+    plan.criteria = {'existingRoads': 'rebuild'};
+    plan.start = {'x': 50, 'y': 100};
+    plan.end = {'x': 50, 'y': 0};
+    plan.options = [{
+        'name': 'Down',
+        'section': {'width': 4.3},
+        'alignment': [{'x': 50, 'y': 100, 'z': 130}, {'x': 50, 'y': 50, 'z': 118}, {'x': 50, 'y': 0, 'z': 100}],
+        'structures': [{'type': 'existingRoad', 'station': 0, 'endStation': 100}]
+    }];
+    const lines = draftLines(plan);
+    assert.equal(
+        lines[4],
+        '**Design criteria.** Maximum grade 12%, minimum curve radius 15 meters, maximum retaining wall height 6 meters, maximum cut ' +
+            'or fill slope height 18 meters. The existing roads a road follows are rebuilt to them.'
+    );
+    const ixOption = lines.indexOf('# Option: Down');
+    assert.deepEqual(lines.slice(ixOption + 2, ixOption + 9), [
+        'The least-cost option - its cost score is 55.8. It\'s 100 meters long and 4.3 meters wide, gravel, and its maximum grade ' +
+            'is 36%.',
+        '',
+        '- **Line.** From the start, it runs south for about 100 meters to the end.',
+        '- **Existing road.** It follows an existing road for 100 meters (stations 0+000 to 0+100) - as built, its grade averages ' +
+            '30%, which is over the 12% maximum grade.',
+        '- **Existing road rebuild.** An existing road is rebuilt to the design criteria - widened, graded, curved, and surfaced, ' +
+            'and costed, as a new road is. Its earthwork is on the terrain, which has the existing road\'s bench - verify its width ' +
+            'and drainage in the field.',
+        '- **Structures.** None.',
+        '- **Earthwork.** 0 m³ of cut and 1,096 m³ of fill, with 1,096 m³ of borrow (import). It has no cut. Its deepest fill is ' +
+            '3.0 meters (station 0+050).'
     ]);
 });
 

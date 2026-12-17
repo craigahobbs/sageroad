@@ -180,25 +180,25 @@ test('validatePlan, structure endStation', () => {
 test('planCriteria', () => {
     assert.deepEqual(planCriteria(planSimple()), {
         'width': 4.3, 'surface': 'gravel', 'maxGrade': 12, 'minRadius': 15, 'rockCutSlope': 0.5, 'maxWallHeight': 6, 'maxSlopeHeight': 18,
-        'bridgeFill': null
+        'bridgeFill': null, 'existingRoads': 'upgrade'
     });
     assert.deepEqual(planCriteria(planComplex()), {
         'width': 14, 'surface': 'gravel', 'maxGrade': 10, 'minRadius': 50, 'rockCutSlope': 0.5, 'maxWallHeight': 3, 'maxSlopeHeight': 12,
-        'bridgeFill': null
+        'bridgeFill': null, 'existingRoads': 'upgrade'
     });
 
     const plan = planComplex();
     plan.criteria = {'minRadius': 30, 'rockCutSlope': 0.25};
     assert.deepEqual(planCriteria(plan), {
         'width': 14, 'surface': 'gravel', 'maxGrade': 12, 'minRadius': 30, 'rockCutSlope': 0.25, 'maxWallHeight': 20, 'maxSlopeHeight': 60,
-        'bridgeFill': null
+        'bridgeFill': null, 'existingRoads': 'upgrade'
     });
 
-    // The road's width and surface, and its bridges' fill
-    plan.criteria = {'width': 30, 'surface': 'asphalt', 'bridgeFill': 15};
+    // The road's width and surface, its bridges' fill, and its existing roads' work
+    plan.criteria = {'width': 30, 'surface': 'asphalt', 'bridgeFill': 15, 'existingRoads': 'rebuild'};
     assert.deepEqual(planCriteria(plan), {
         'width': 30, 'surface': 'asphalt', 'maxGrade': 12, 'minRadius': 50, 'rockCutSlope': 0.5, 'maxWallHeight': 20, 'maxSlopeHeight': 60,
-        'bridgeFill': 15
+        'bridgeFill': 15, 'existingRoads': 'rebuild'
     });
     assert.ok('plan' in validatePlan(plan));
     plan.criteria = {'surface': 'mud'};
@@ -852,6 +852,37 @@ test('analyzeOption, existing road', () => {
         'type': 'area',
         'cost': existingLength * 10 * 0.3048 * 0.3048 * 13
     });
+});
+
+
+// A road east up a 30% plane, whose second half follows an existing road that the design criteria rebuild - it's new
+// road: its alignment elevations are designed, with earthwork, and its grade, curves, and stream crossings are checked
+test('analyzeOption, existing road that\'s rebuilt', () => {
+    const plan = planExistingRoad();
+    plan.criteria = {'existingRoads': 'rebuild'};
+    const analysis = analyze(plan);
+    assert.deepEqual(analysis.alignment.map(({station, z}) => [station, z]), [[0, 100], [20, 106], [30, 109], [40, 150]]);
+    assert.deepEqual(analysis.samples.map((sample) => sample.existing), new Array(13).fill(false));
+    assert.deepEqual(analysis.samples.slice(-3).map((sample) => round(sample.z - sample.ground, 3)), [12.667, 25.333, 38]);
+    assert.deepEqual(analysis.grades.map(({grade, existing}) => [grade, existing]), [[30, false], [30, false], [410, false]]);
+    assert.deepEqual(analysis.warnings.slice(0, 4), [
+        'Grade 410.0% exceeds the maximum grade (12%) from 0+00 to 0+40',
+        'The road grade at the end is 38.0 ft above the ground',
+        'The West Creek crossing at 0+10 has no culvert or bridge',
+        'The East Creek crossing at 0+30 has no culvert or bridge'
+    ]);
+
+    // It's costed as a new road - its fill, surfacing, and ditches - not as an upgrade
+    assert.equal(analysis.existingLength, 0);
+    const costs = Object.fromEntries(analysis.costs.map(({name, quantity}) => [name, quantity === null ? null : round(quantity, 3)]));
+    assert.deepEqual(
+        [costs.Embankment, costs['Surfacing (gravel)'], costs['Ditches and cross drains'], costs['Existing road upgrade']],
+        [9521.111, 400, 40, 0]
+    );
+
+    // An upgraded existing road is as built
+    plan.criteria = {'existingRoads': 'upgrade'};
+    assert.equal(round(analyze(plan).existingLength, 6), 20);
 });
 
 
