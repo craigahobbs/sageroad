@@ -2,6 +2,10 @@
 
 ## 2026-12-17
 
+- [0d52d98](https://github.com/craigahobbs/sageroad/commit/0d52d98) - Give the application its own install ID - its manifest's "./" was every app's of the site
+
+## 2026-12-17
+
 - [dbf99b0](https://github.com/craigahobbs/sageroad/commit/dbf99b0) - Fail a run whose site's roads can't be fetched, run an existing road to the road's end, and count a stream crossing once
 
 - [b90a66c](https://github.com/craigahobbs/sageroad/commit/b90a66c) - Give the application PNG icons, as markdown-up and picoshelf have
