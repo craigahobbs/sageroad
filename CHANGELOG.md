@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-12-17
+
+- [9c4a05a](https://github.com/craigahobbs/sageroad/commit/9c4a05a) - Follow an existing road beside a stream when it's rebuilt - it isn't in the stream's channel
+
+- [55112f0](https://github.com/craigahobbs/sageroad/commit/55112f0) - Rebuild a plan's existing roads to its design criteria, as the plan config chooses
+
+- [f64445f](https://github.com/craigahobbs/sageroad/commit/f64445f) - Make the example again with the current tools, and link the report back to the home page
+
+- [85211da](https://github.com/craigahobbs/sageroad/commit/85211da) - Make SageRoad's old address a plain redirect - only the archived Python package links to it
+
+- [5f2fb8c](https://github.com/craigahobbs/sageroad/commit/5f2fb8c) - Set SageRoad up as a web application - one javascript-build project at the repository's root, and the site's root is the application
+
+- [e162bfc](https://github.com/craigahobbs/sageroad/commit/e162bfc) - Add an About SageRoad link to the home page - the project's README on GitHub
+
+- [ec3ba2c](https://github.com/craigahobbs/sageroad/commit/ec3ba2c) - Remove the Python package - SageRoad is the web site's application, and the package is archived on PyPI
+
 ## 1.1.0 (2026-12-16)
 
 - [2d370f9](https://github.com/craigahobbs/sageroad/commit/2d370f9) - Make the web site's application SageRoad's - make run serves it, the gate checks it, and the README leads with it
