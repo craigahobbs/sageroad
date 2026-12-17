@@ -10,20 +10,23 @@ const offlineSource = readFileSync(new URL('../lib/offline.js', import.meta.url)
 
 
 // A staged site's files - its example plan, and its service worker script (they aren't the application's), and its
-// application: the page, its stylesheet, icon, and manifest, its old address's redirect page, its modules, the
+// application: the page, its stylesheet, icons, and manifest, its old address's redirect page, its modules, the
 // schema-markdown package's, and the plan's worker
 function siteFixture() {
     return {
         'index.html': [
-            '<link rel="icon" href="sageroad.svg"><link rel="manifest" href="manifest.webmanifest">',
+            '<link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="apple-touch-icon.png">',
+            '<link rel="manifest" href="manifest.webmanifest">',
             '<link rel="stylesheet" href="app.css"><link rel="modulepreload" href="lib/app.js">',
             '<script type="module">',
             "import {SageRoadApp} from './lib/app.js';",
             '</script>'
         ].join('\n'),
         'app.css': '/* https://github.com/craigahobbs/bare-script */',
-        'sageroad.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
-        'manifest.webmanifest': '{"name": "SageRoad"}',
+        'icon.svg': '<svg xmlns="http://www.w3.org/2000/svg"></svg>',
+        'apple-touch-icon.png': 'PNG',
+        'icon-192.png': 'PNG',
+        'manifest.webmanifest': '{"name": "SageRoad", "icons": [{"src": "icon.svg"}, {"src": "icon-192.png"}]}',
         'viewer/index.html': '<!DOCTYPE html>',
         'example/example.json': '{}',
         'sw.js': '// the last version',
@@ -85,9 +88,9 @@ function runStaging(files, argv = ['build/site']) {
 test('siteFiles', () => {
     // The application's files - all but the example plan's, and the service worker script - in order
     assert.deepEqual(siteFiles(Object.keys(siteFixture())), [
-        'app.css', 'index.html', 'lib/app.js', 'lib/model.js', 'lib/plan/browser/buffer.js', 'lib/plan/browser/io.js',
-        'lib/plan/browser/worker.js', 'lib/plan/usgs.js', 'manifest.webmanifest', 'sageroad.svg',
-        'schema-markdown/lib/parser.js', 'viewer/index.html'
+        'app.css', 'apple-touch-icon.png', 'icon-192.png', 'icon.svg', 'index.html', 'lib/app.js', 'lib/model.js',
+        'lib/plan/browser/buffer.js', 'lib/plan/browser/io.js', 'lib/plan/browser/worker.js', 'lib/plan/usgs.js',
+        'manifest.webmanifest', 'schema-markdown/lib/parser.js', 'viewer/index.html'
     ]);
 });
 
@@ -97,15 +100,17 @@ test('checkSite', () => {
     const files = siteFixture();
     assert.deepEqual(checkSite(reader(files), siteFiles(Object.keys(files))), []);
 
-    // A link that isn't the site's, a bare import (a worker has no import map), an import that isn't the site's, a
-    // module that isn't imported, and a web address that isn't the USGS's
+    // A link that isn't the site's, a manifest icon that isn't, a bare import (a worker has no import map), an import that
+    // isn't the site's, a module that isn't imported, and a web address that isn't the USGS's
     const bad = siteFixture();
     bad['index.html'] = bad['index.html'].replace('app.css', 'other.css');
+    bad['manifest.webmanifest'] = '{"icons": [{"src": "icon.svg"}, {"src": "icon-512.png"}]}';
     bad['lib/model.js'] = "import {parse} from 'schema-markdown/lib/parser.js';";
     bad['lib/plan/browser/worker.js'] = "import {workerMessage} from './other.js';";
     bad['lib/plan/unused.js'] = 'export const unused = 1;';
     bad['app.css'] = '@import url(https://fonts.example.com/font.css);';
     assert.deepEqual(checkSite(reader(bad), siteFiles(Object.keys(bad))), [
+        'manifest.webmanifest: the icon "icon-512.png" isn\'t the site\'s',
         'index.html: the link "other.css" isn\'t the site\'s',
         'lib/plan/browser/worker.js: the import "./other.js" isn\'t the site\'s',
         'lib/model.js: the import "schema-markdown/lib/parser.js" isn\'t a path - a worker has no import map',
@@ -113,6 +118,11 @@ test('checkSite', () => {
         'schema-markdown/lib/parser.js: it isn\'t imported by the page or the plan\'s worker',
         'app.css: the web address "https://fonts.example.com/font.css" isn\'t the USGS\'s'
     ]);
+
+    // A manifest without icons
+    const noIcons = siteFixture();
+    noIcons['manifest.webmanifest'] = '{"name": "SageRoad"}';
+    assert.deepEqual(checkSite(reader(noIcons), siteFiles(Object.keys(noIcons))), []);
 
     // A site without the planning tools doesn't ask the USGS
     const noTools = Object.fromEntries(Object.entries(siteFixture()).filter(([path]) => !path.startsWith('lib/plan/')));
@@ -170,7 +180,7 @@ test('webSiteMain', () => {
     const paths = siteFiles(Object.keys(files));
     const version = siteVersion((path) => new TextEncoder().encode(files[path]), paths, offlineSource);
     assert.equal(code, 0);
-    assert.deepEqual(messages, [`Wrote build/site/sw.js - version ${version}, 12 files\n`]);
+    assert.deepEqual(messages, [`Wrote build/site/sw.js - version ${version}, 14 files\n`]);
     assert.deepEqual(Object.keys(written), ['build/site/sw.js']);
     assert.equal(written['build/site/sw.js'], serviceWorkerScript(offlineSource, version, paths));
 

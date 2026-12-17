@@ -7,8 +7,8 @@ https://craigahobbs.github.io/sageroad/. See [README.md](README.md) for the user
 SageRoad is a [javascript-build](https://github.com/craigahobbs/javascript-build#readme) project - plain ES modules,
 served as they are (no bundler):
 
-- `static/` - the application's page (`index.html`), its stylesheet, icon, and manifest, and the redirect page of its
-  old address (`viewer/index.html`).
+- `static/` - the application's page (`index.html`), its stylesheet, icon (`icon.svg`, and its PNGs), and manifest, and
+  the redirect page of its old address (`viewer/index.html`).
 - `lib/` - the application: its pages (the home page, the plan config's form, the map page, the report, and the 3D
   explorer), and the road plan model (`lib/model.js` - its Schema Markdown schema, validation, earthwork, and cost
   analysis).
@@ -40,6 +40,7 @@ make test [TEST=name]             # the unit tests (TEST runs the tests of a nam
 make lint                         # simple-esm-lint
 make cover                        # the unit tests, with 100% coverage required
 make app                          # stage the application - the web site (build/app/) - and check it
+make icons                        # render the icon (static/icon.svg) into its PNGs - after changing it; commit them
 make run [FILE=<plan.json>]       # run the application in the browser (port 8090) - and view a road plan
 make gh-pages                     # update the gh-pages branch's checkout (../sageroad.gh-pages) with the web site
 make changelog                    # update the changelog (CHANGELOG.md) with the commits since its last
@@ -146,9 +147,12 @@ project's own procedure ("Performance work", below) takes precedence here.
   load, and nothing uses it. The report and the 3D explorer are `viewPages.js`'s. The home page links to an example plan if the
   page's `sageroad` element has a `data-example` attribute (the plan's URL).
 - The application works offline (`lib/offline.js` - its service worker, which caches the application's files, each
-  version in its own cache) and it's installable (`static/manifest.webmanifest`). The staging (`lib/webSite.js`, run by
-  `tools/webSite.js` - `make app`) checks the staged site (every link and import is the site's, every module is
-  imported, and its only web addresses are the USGS's and text), and writes the service worker script (`sw.js`, at the
+  version in its own cache) and it's installable (`static/manifest.webmanifest`), as markdown-up and picoshelf are:
+  its icon is `static/icon.svg`, in the subset of SVG that javascript-build's icon renderer draws (paths and shapes -
+  the road is a gap in the ground's path, not a mask), and its PNGs (`make icons` - the favicon's, the home screen's,
+  and the manifest's) are committed. The staging (`lib/webSite.js`, run by `tools/webSite.js` - `make app`) checks
+  the staged site (every link, manifest icon, and import is the site's, every module is imported, and its only web
+  addresses are the USGS's and text), and writes the service worker script (`sw.js`, at the
   site's root - `offline.js` as a classic script, so it has no imports and one export) with the site's version, a
   digest of its files. The page registers it (its element's `data-offline` attribute is its URL -
   `SageRoadApp.startOffline`), and a new version that's waiting is the page's update notice. `offline.js` and

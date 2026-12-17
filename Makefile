@@ -24,6 +24,12 @@ GHPAGES_SRC := build/app/
 LINT_ARGS := --disable id-length bin/ lib/ test/ tools/
 
 
+# The icon's PNGs (make icons) - the icon is a disc, so the favicon's and the manifest's are transparent, and the home
+# screen's and the maskable one are on the application's background color
+ICONS_RENDERS := favicon-32:32:32:transparent apple-touch-icon:180:180:fafafa icon-192:192:192:transparent \
+	icon-512:512:512:transparent icon-maskable-512:512:410:fafafa
+
+
 # Include javascript-build
 USE_JSDOM := 1
 include Makefile.base

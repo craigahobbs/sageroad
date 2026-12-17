@@ -402,7 +402,7 @@ they are - there's no bundler:
 
 | Directory | Contents |
 | --- | --- |
-| `static/` | The application's page (`index.html`), its stylesheet, icon, and manifest - and `viewer/index.html`, which sends SageRoad's old address (`viewer/`) to the page |
+| `static/` | The application's page (`index.html`), its stylesheet, icon (`icon.svg`, and its PNGs - `make icons`), and manifest - and `viewer/index.html`, which sends SageRoad's old address (`viewer/`) to the page |
 | `lib/` | The application's modules, and the road plan model (below) |
 | `lib/plan/` | The planning tools - the site's USGS lidar terrain and features, road engineering, and a plan's run (see The planning tools, below) |
 | `bin/` | The command lines - `sageroad.js` (a plan's analysis, and the model documentation) and `plan.js` (the planning tools', for their development) |
