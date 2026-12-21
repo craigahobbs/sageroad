@@ -3603,7 +3603,7 @@
     {
       "name": "New Road",
       "description": [
-        "It costs 25% more than the least-cost option, \"Existing Roads\" - its cost score is 178.3. Its largest cost differences: surfacing (gravel) 14.8 more, waste (export) 10.8 more. It's 2,280 feet long and 14 feet wide, gravel, and its maximum grade is 11%.",
+        "It costs 24% more than the least-cost option, \"Existing Roads\" - its cost score is 177.1. Its largest cost differences: surfacing (gravel) 14.8 more, waste (export) 10.8 more. It's 2,280 feet long and 14 feet wide, gravel, and its maximum grade is 11%.",
         "",
         "- **Line.** From the start, it runs east for about 290 feet, southeast for about 1,140 feet, and southwest for about 860 feet to the end.",
         "- **Structures.** 1 culvert (Sag cross drain, station 5+79, 1.5 ft), 5 turnouts.",
@@ -5950,7 +5950,7 @@
     {
       "name": "West Corridor",
       "description": [
-        "It costs 102% more than the least-cost option, \"Existing Roads\" - its cost score is 287.6. Its largest cost differences: common excavation 66.5 more, waste (export) 36.7 more. It's 2,304 feet long and 14 feet wide, gravel, and its maximum grade is 11%.",
+        "It costs 94% more than the least-cost option, \"Existing Roads\" - its cost score is 276.3. Its largest cost differences: common excavation 66.5 more, waste (export) 36.7 more. It's 2,304 feet long and 14 feet wide, gravel, and its maximum grade is 11%.",
         "",
         "- **Line.** From the start, it runs southwest for about 380 feet, west for about 290 feet, southwest for about 290 feet, southeast for about 860 feet, and east for about 480 feet to the end.",
         "- **Structures.** 1 culvert (Draw 1 culvert, station 3+93, 3 ft), 5 turnouts.",
