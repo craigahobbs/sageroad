@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-21
+
+- [db26c6d](https://github.com/craigahobbs/sageroad/commit/db26c6d) - Fix the whole-project review's bugs - overhaul's cost, Markdown hangs, route crashes, Save's file, and a run that's left
+
 ## 2026-12-17
 
 - [0d52d98](https://github.com/craigahobbs/sageroad/commit/0d52d98) - Give the application its own install ID - its manifest's "./" was every app's of the site
