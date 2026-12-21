@@ -35,10 +35,6 @@ USE_JSDOM := 1
 include Makefile.base
 
 
-# The maintainer's own packages are exempt from the minimum release age
-RELEASE_AGE_EXCLUDE := schema-markdown
-
-
 # The local web server's port - not the archived Python package's (8080), so the application's service worker isn't
 # that page's
 PORT ?= 8090
