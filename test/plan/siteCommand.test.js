@@ -95,14 +95,14 @@ Wrote plans/road.json
       [1676.66, 1681.65, 1686.64, 1691.63, 1696.62, 1701.61, 1706.6, 1711.59]
     ],
     "contourInterval": 2,
+    "features": [],
     "sources": [
       {
         "name": "USGS 3D Elevation Program 1 meter elevation model CO_New_2020",
         "date": "2022-02-10",
         "url": "https://example.com/Elevation/1m/Projects/CO_New_2020/TIFF/USGS_1M_13_x47y443_CO_New_2020.tif"
       }
-    ],
-    "features": []
+    ]
   },
   "start": {
     "x": 20,
@@ -304,6 +304,20 @@ test('site, a site without a topographic map image', async () => {
     const io2 = await runSite(coarseSite(), {'files': {...io.files, 'plans/road.json': JSON.stringify(plan)}, 'mapImage': null});
     assert.equal(JSON.parse(io2.files['plans/road.json']).image, 'old.png');
 
+    // It's kept when its site's data is fetched again, too - its grid is the site's
+    const fetched = await runSite(
+        coarseSite(), {'files': {...io.files, 'plans/road.json': JSON.stringify(plan)}, 'mapImage': null, 'args': ['--fetch']}
+    );
+    assert.equal(fetched.output.join('').includes('warning: The site has no topographic map image'), true);
+    assert.equal(JSON.parse(fetched.files['plans/road.json']).image, 'old.png');
+
+    // An existing plan's image of another grid isn't the site's - the site with a larger margin has none
+    const larger = await runSite(
+        coarseSite({'margin': 70}), {'files': {...io.files, 'plans/road.json': JSON.stringify(plan)}, 'mapImage': null}
+    );
+    assert.equal(larger.output.join('').split('\n')[0], 'Grid: 10 x 9 at 50 meters spacing (450 x 400 meters), a margin of 70 meters');
+    assert.equal('image' in JSON.parse(larger.files['plans/road.json']), false);
+
     // A tall site's image - its grid is 150 x 500 meters
     const tall = await runSite(coarseSite({'end': {'latitude': 40.004, 'longitude': -105.279}}));
     assert.ok(tall.urls.at(-1).endsWith('&size=600,2000&format=png&f=image'), tall.urls.at(-1));
@@ -369,7 +383,8 @@ test('site, an existing plan', async () => {
     assert.deepEqual(wider.site, widerSite);
     assert.deepEqual(wider.georeference, {'latitude': 40.001, 'longitude': -105.27825, 'x': 189.439, 'y': 151.033});
     assert.deepEqual([wider.start, wider.end], [{'x': 40, 'y': 40, 'label': 'Start'}, {'x': 338.87, 'y': 262.07, 'label': 'End'}]);
-    assert.deepEqual(Object.keys(wider.topography), ['spacing', 'elevations', 'contourInterval', 'sources', 'features']);
+    assert.deepEqual(Object.keys(wider.topography), ['spacing', 'elevations', 'contourInterval', 'features', 'sources']);
+    assert.deepEqual(Object.keys(wider.topography.features[0]), ['type', 'points', 'name']);
     assert.deepEqual([wider.topography.elevations.length, wider.topography.elevations[0].length], [8, 9]);
 
     // The streams, roads, trails, and the site's exclusion areas are the site's - the plan's rock outcrops, its other
@@ -512,6 +527,21 @@ test('site, an existing plan of another site', async () => {
     // A plan file that isn't JSON
     const io2 = await runSite(coarseSite(), {'files': {'plans/road.json': 'Not JSON'}});
     assert.deepEqual([io2.code, io2.output.join(''), io2.urls], [1, 'error: Could not load the road plan "plans/road.json"\n', []]);
+
+    // A plan file that isn't an object's
+    for (const text of ['null', '5', '[]']) {
+        const other = await runSite(coarseSite(), {'files': {'plans/road.json': text}});
+        assert.deepEqual(
+            [other.code, other.output.join(''), other.urls], [1, 'error: Could not load the road plan "plans/road.json"\n', []], text
+        );
+    }
+
+    // A plan file that isn't a plan's - the site's plan isn't valid, and it isn't written
+    const io3 = await runSite(coarseSite(), {'files': {'plans/road.json': '{"bogus": 1}'}});
+    assert.deepEqual(
+        [io3.code, io3.output.join(''), io3.files['plans/road.json']],
+        [1, 'error: The road plan "plans/road.json" is invalid:\n\nUnknown member "bogus"\n', '{"bogus": 1}']
+    );
 });
 
 

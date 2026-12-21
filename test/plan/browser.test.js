@@ -196,7 +196,7 @@ test('planRoad, failures', async () => {
     const invalidSite = await planRoad(fakeWindow(), {'site': {}, plan});
     assert.deepEqual([invalidSite.code, invalidSite.lines[0]], [1, 'error: The plan config is invalid:']);
 
-    // A plan without a map image keeps its image
+    // A plan whose map image can't be fetched has none
     const noMap = await planRoad(fakeWindow({'mapType': 'text/html'}), {site});
     assert.equal(noMap.code, 0);
     assert.equal('image' in noMap.plan, false);

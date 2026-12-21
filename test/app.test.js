@@ -310,6 +310,7 @@ test('running a plan', async (context) => {
     click(browser, 'sageroad-run');
     assert.equal(document.getElementById('sageroad-run'), null);
     assert.equal(document.getElementById('sageroad-stop').disabled, false);
+    assert.equal(document.getElementById('sageroad-run-status').textContent, 'Starting the run…');
     assert.deepEqual(loadedActions(browser), [
         'View Plan (disabled)', 'Edit Plan (disabled)', 'Edit Map (disabled)', 'Download (disabled)',
         'Close (disabled)', 'Stop'
@@ -526,6 +527,19 @@ test('saving a plan', async (context) => {
     await flushUntil(() => saveStatus() === 'Saved the plan, "copy.json".');
     assert.deepEqual(app.loaded, {'name': 'copy.json', 'file': 'copy.json', 'site': siteConfig, 'changed': false, 'saved': true});
     assert.equal(pickers.length, 4);
+
+    // The plan's config is edited, and it's saved to its file - its recent file is the plan as it was saved, so the
+    // plan that's opened again is the saved plan
+    const editedSite = {...siteConfig, 'title': 'Hill Road, Edited'};
+    app.setLoaded({...app.loaded, 'site': editedSite, 'changed': true, 'saved': false});
+    click(browser, 'sageroad-save');
+    await flushUntil(() => app.loaded.saved);
+    const recentFile = () => browser.indexedDB.records('files').find(({name}) => name === 'copy.json').blob;
+    assert.equal(await recentFile().text(), await writes.at(-2)[1].text());
+    assert.deepEqual(JSON.parse(await recentFile().text()).site, editedSite);
+    app.closeLoaded();
+    await app.openLocal('copy.json', null);
+    assert.deepEqual(app.loaded, {'name': 'copy.json', 'file': 'copy.json', 'site': editedSite, 'changed': false, 'saved': true});
 });
 
 
@@ -541,6 +555,12 @@ test('saving a plan without road options', async (context) => {
     await flushUntil(() => document.getElementById('sageroad-save-status').textContent !== '');
     assert.equal(pickers[0].suggestedName, 'Hill Road.json');
     assert.equal(await writes[0][1].text(), `${JSON.stringify(siteConfig, null, 4)}\n`);
+    assert.deepEqual(app.loaded, {...loadedConfig, 'name': 'hill-site.json'});
+
+    // The saved plan config is a recent file - it's the plan that's opened again
+    assert.deepEqual(browser.indexedDB.records('files').map(({name}) => name), ['hill-site.json']);
+    app.closeLoaded();
+    await app.openLocal('hill-site.json', null);
     assert.deepEqual(app.loaded, {...loadedConfig, 'name': 'hill-site.json'});
 });
 
@@ -583,6 +603,19 @@ test('editing a plan\'s config, and running it again', async (context) => {
     assert.equal(window.location.hash, "#var.vEdit='loaded'");
     assert.equal(document.title, 'Edit Plan');
     assert.equal(document.querySelector('[data-member="title"]').value, 'Hill Road');
+
+    // Done, with nothing edited - the plan isn't changed: its road options are its config's
+    const {loaded} = app;
+    assert.equal(loaded.changed, false);
+    click(browser, 'sageroad-edit-done');
+    await flushUntil(() => document.getElementById('sageroad-run') !== null && !document.getElementById('sageroad-run').disabled);
+    assert.equal(window.location.hash, '#var=');
+    assert.equal(app.loaded, loaded);
+    assert.equal(loadedElement(browser).querySelector('.sageroad-notice'), null);
+
+    // Edit its notes
+    click(browser, 'sageroad-edit');
+    await flush();
     document.querySelector('[data-member="notes"]').value = 'A paved road.';
     click(browser, 'sageroad-edit-done');
     await flushUntil(() => document.getElementById('sageroad-run') !== null && !document.getElementById('sageroad-run').disabled);
@@ -691,6 +724,24 @@ test('opening a plan with the browser\'s open dialog', async (context) => {
     await flushUntil(() => document.getElementById('sageroad-save-status').textContent !== '');
     assert.deepEqual(writes.map(([name]) => name), ['hill.json', 'hill.json']);
 
+    // A file that isn't a plan is opened with the dialog - the loaded plan is kept, and it's saved to its own file
+    const otherWrites = [];
+    const otherFile = localFile(browser, 'package.json', '{"name": "other"}');
+    opens.push(() => Promise.resolve([{...fakeHandle('package.json', otherWrites), 'getFile': () => Promise.resolve(otherFile)}]));
+    click(browser, 'sageroad-open');
+    await flushUntil(() => document.getElementById('sageroad-open-status').textContent !== '');
+    assert.equal(
+        document.getElementById('sageroad-open-status').textContent,
+        'The plan config "package.json" is invalid: Required member "title" missing'
+    );
+    assert.deepEqual(app.loaded, loadedConfig);
+    assert.equal(app.fileHandle, handles[1]);
+    assert.deepEqual(browser.indexedDB.records('files').map(({name}) => name), ['topo.png', 'hill.json']);
+    click(browser, 'sageroad-save');
+    await flushUntil(() => document.getElementById('sageroad-save-status').textContent !== '');
+    assert.deepEqual(writes.map(([name]) => name), ['hill.json', 'hill.json', 'hill.json', 'hill.json']);
+    assert.deepEqual(otherWrites, []);
+
     // Without the dialog, the file input is clicked
     delete window.showOpenFilePicker;
     const inputClicks = [];
@@ -772,6 +823,9 @@ test('opening a file that isn\'t a plan', async (context) => {
         assert.deepEqual(app.loaded, loadedConfig);
     }
 
+    // The files aren't kept - they aren't recent files
+    assert.deepEqual(browser.indexedDB.records('files'), []);
+
     // The error is shown once
     browser.window.location.hash = '#var.vOption=1';
     await flush();
@@ -782,6 +836,27 @@ test('opening a file that isn\'t a plan', async (context) => {
     assert.equal(browser.document.getElementById('sageroad-open-status').textContent, '');
     assert.deepEqual(app.loaded, {...loadedConfig, 'name': 'dale-site.json', 'site': {...siteConfig, 'title': 'Dale Road'}});
     assert.equal(loadedElement(browser).querySelector('h2').textContent, 'Dale Road');
+
+    // The loaded plan's file is replaced by a file that isn't a plan - one that isn't JSON, and one that isn't a plan's
+    // (it's opened with a plan that isn't one) - the loaded plan has no road options
+    for (const text of ['not JSON', '{"bogus": 1}']) {
+        const ran = await startRunApp(context);
+        const {document} = ran.browser;
+        assert.equal(ran.app.loaded.file, 'hill.json');
+        assert.equal(document.getElementById('sageroad-view').tagName, 'A');
+        await selectFiles(ran.browser, [localFile(ran.browser, 'other.json', '{"bogus": 1}'), localFile(ran.browser, 'hill.json', text)]);
+        assert.equal(
+            document.getElementById('sageroad-open-status').textContent,
+            'The plan config "other.json" is invalid: Required member "title" missing'
+        );
+        assert.equal(ran.app.loaded.file, 'hill.json');
+        await flushUntil(() => document.getElementById('sageroad-view') !== null);
+        assert.equal(document.getElementById('sageroad-view').disabled, true);
+        assert.ok(
+            loadedElement(ran.browser).innerHTML.includes('<p>The plan has no road options yet - run the plan to engineer them.</p>')
+        );
+        await runTimeouts(ran.browser);
+    }
 });
 
 
@@ -881,6 +956,100 @@ test('the home page, left while its loaded plan is drawn or run', async (context
     await flush();
     assert.equal(app.loaded, otherLoaded);
     assert.deepEqual(browser.indexedDB.records('files'), []);
+});
+
+
+test('the home page, opened again while its loaded plan runs', async (context) => {
+    // The page is left while the plan runs, and the home page is opened again - the run is the page's: it shows the run's
+    // step and its time, its controls are disabled, and it stops the run
+    const browser = loadedBrowser(context, loadedConfig);
+    const {document, window} = browser;
+    const finish = Promise.withResolvers();
+    const {app, calls} = await startToolsApp(browser, [() => finish.promise]);
+    click(browser, 'sageroad-run');
+    await flush();
+    browser.clock.runTimeout();
+    await flush();
+    assert.equal(document.getElementById('sageroad-run-status').textContent, 'Running - step 2 of 3');
+    browser.clock.runTimeout();
+    await flush();
+    browser.clock.time += 5000;
+    window.location.hash = '#var.vDoc=true';
+    await flush();
+    assert.equal(document.title, 'SageRoad Road Plan Model');
+    window.location.hash = '#var=';
+    await flushUntil(() => document.getElementById('sageroad-stop') !== null);
+    assert.equal(document.getElementById('sageroad-run'), null);
+    assert.deepEqual(loadedActions(browser), [
+        'View Plan (disabled)', 'Edit Plan (disabled)', 'Edit Map (disabled)', 'Download (disabled)',
+        'Close (disabled)', 'Stop'
+    ]);
+    assert.deepEqual(['sageroad-open', 'sageroad-new'].map((id) => document.getElementById(id).disabled), [true, true]);
+    assert.equal(document.getElementById('sageroad-run-status').textContent, 'Running - step 2 of 3');
+    assert.equal(document.getElementById('sageroad-run-time').textContent, '0:05');
+    assert.deepEqual(
+        [...document.querySelectorAll('#sageroad-run-steps li')].map((item) => [item.className, item.textContent]),
+        [
+            ['sageroad-step-done', '1. Build the site'],
+            ['sageroad-step-current', '2. Engineer the road optionsEngineering the options…'],
+            ['sageroad-step-pending', '3. Describe the plan']
+        ]
+    );
+    assert.equal(calls.length, 1);
+
+    // The run is stopped from the page - and the page that's opened again says so
+    click(browser, 'sageroad-stop');
+    assert.equal(calls[0].signal.aborted, true);
+    assert.equal(document.getElementById('sageroad-run-status').textContent, 'Stopping the run…');
+    assert.equal(document.getElementById('sageroad-stop').disabled, true);
+    window.location.hash = '#var.vDoc=true';
+    await flush();
+    window.location.hash = '#var=';
+    await flushUntil(() => document.getElementById('sageroad-stop') !== null);
+    assert.equal(document.getElementById('sageroad-run-status').textContent, 'Stopping the run…');
+    assert.equal(document.getElementById('sageroad-stop').disabled, true);
+
+    // The run ends - the page shows its result, and the plan may be run again
+    finish.resolve({'code': 1, 'lines': ['The run was stopped'], 'plan': null, 'stopped': true});
+    await runDone(browser);
+    assert.equal(
+        document.getElementById('sageroad-run-status').textContent, 'The plan was stopped, after 0:05 - its work was thrown away.'
+    );
+    assert.equal(app.running, null);
+    await flushUntil(() => document.getElementById('sageroad-run').disabled === false);
+    assert.deepEqual(['sageroad-open', 'sageroad-new'].map((id) => document.getElementById(id).disabled), [false, false]);
+    await runTimeouts(browser);
+});
+
+
+test('a run of a plan that\'s replaced', async (context) => {
+    // The loaded plan is replaced while it runs - the run is stopped, and the plan that's loaded has no run
+    const browser = loadedBrowser(context, loadedConfig);
+    const {document, window} = browser;
+    const finish = Promise.withResolvers();
+    const {app, calls} = await startToolsApp(browser, [() => finish.promise]);
+    click(browser, 'sageroad-run');
+    await flush();
+    browser.clock.runTimeout();
+    await flush();
+    browser.clock.runTimeout();
+    await flush();
+    window.location.hash = '#var.vDoc=true';
+    await flush();
+    assert.equal(calls[0].signal.aborted, false);
+    const otherLoaded = {...loadedConfig, 'name': 'other.json'};
+    app.setLoaded(otherLoaded);
+    assert.equal(calls[0].signal.aborted, true);
+    window.location.hash = '#var=';
+    await flushUntil(() => document.getElementById('sageroad-run')?.disabled === false);
+    assert.equal(document.getElementById('sageroad-stop'), null);
+    assert.equal(document.getElementById('sageroad-run-progress').hidden, true);
+    finish.resolve({'code': 1, 'lines': ['The run was stopped'], 'plan': null, 'stopped': true});
+    await flush();
+    await flush();
+    assert.deepEqual([app.running, app.loaded], [null, otherLoaded]);
+    assert.equal(document.getElementById('sageroad-run-progress').hidden, true);
+    await runTimeouts(browser);
 });
 
 
@@ -1136,8 +1305,10 @@ test('the model documentation page', async (context) => {
     assert.deepEqual(browser.fetches, []);
     assert.deepEqual(browser.indexedDB.requests, []);
 
-    // A header link scrolls to its header
-    window.location.hash = '#var.vDoc=true&enum-units';
+    // A type's link scrolls to its header
+    const unitsLink = [...main.querySelectorAll('a')].find((link) => link.textContent === 'Units');
+    assert.equal(unitsLink.getAttribute('href'), '#var.vDoc=true&enum-units');
+    window.location.hash = unitsLink.getAttribute('href');
     await flush();
     assert.equal(document.title, 'SageRoad Road Plan Model');
     assert.deepEqual(browser.scrolls, [['scrollTo', 0, 0], ['scrollIntoView', 'enum-units']]);
@@ -1526,7 +1697,7 @@ test('opening a source map image, then its local plan', async (context) => {
     assert.equal(document.title, 'First Plan');
     assert.equal(main.querySelector('img').getAttribute('src'), 'blob:http://localhost/1');
     assert.deepEqual(browser.objectURLs, [imageFile]);
-    assert.deepEqual(indexedDB.records('files').map(({name}) => name), ['topo.png', 'first.json', 'second.json']);
+    assert.deepEqual(indexedDB.records('files').map(({name}) => name), ['topo.png', 'second.json', 'first.json']);
 });
 
 

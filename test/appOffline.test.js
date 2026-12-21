@@ -88,13 +88,20 @@ test('the application offline, an update', async (context) => {
     assert.equal(browser.document.getElementById('sageroad-update').getAttribute('role'), 'status');
 
     // Another version is installed - the notice isn't shown twice
-    installVersion(container, fakeWorker('installing'));
+    const later = fakeWorker('installing');
+    installVersion(container, later);
     assert.equal(browser.document.querySelectorAll('#sageroad-update').length, 1);
 
-    // Update - the waiting version is told to update, and when it's the page's, the page reloads
+    // Update - the version that's waiting is told to update (the later one - it replaced the first), and when it's the
+    // page's, the page reloads
     fire(browser, browser.document.querySelector('#sageroad-update button'), 'click');
-    assert.deepEqual(worker.messages, ['update']);
+    assert.deepEqual([worker.messages, later.messages], [[], ['update']]);
     assert.deepEqual(browser.errors, []);
+
+    // No version is waiting any more (another tab updated) - there's none to tell
+    container.registration.waiting = null;
+    fire(browser, browser.document.querySelector('#sageroad-update button'), 'click');
+    assert.deepEqual([worker.messages, later.messages, browser.errors], [[], ['update'], []]);
     container.listeners.get('controllerchange')();
     assert.deepEqual(browser.errors, ['Not implemented: navigation to another Document']);
 });

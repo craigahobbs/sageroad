@@ -17,7 +17,8 @@ served as they are (no bundler):
   the tools build the site from the USGS 3D Elevation Program's 1 meter lidar terrain, and engineer its road options
   (`auto` - `lib/plan/auto.js`). The application runs them in the browser with `lib/plan/browser/io.js` (`planRoad` -
   `autoPlan` with a browser's input and output functions), in a worker (`lib/plan/browser/worker.js`), so the page
-  stays responsive. A Node module the tools import needs a stand-in in `lib/plan/browser/`, imported by its path.
+  stays responsive. The tools import no Node module - one that's needed in the browser has a stand-in in
+  `lib/plan/browser/` (`buffer.js` - `io.js`'s base64 text), imported by its path.
 - `bin/` - the command lines, for development: `sageroad.js` (a plan's analysis, and the model documentation) and
   `plan.js` (the planning tools' - `site`, `options`, `route`, and `auto`).
 - `tools/` - `serve.js` (`make run`), `render.js` (a page as HTML, with SVG 3D views), `bench.js` (a page's timing in
@@ -67,12 +68,13 @@ project's own procedure ("Performance work", below) takes precedence here.
   (or a paragraph) explaining what changed and why.
 - The road plan model stays defined, validated, and documented with Schema Markdown (below), and the application
   validates every plan it loads.
-- The planning tools use the application's model (`lib/plan/` imports `lib/` - its schema, cost rates, topography,
-  and drawing code). A plan's cross sections are the model's, on the terrain (`lib/model.js`'s `crossSection` - a
-  slope is followed out to where it meets the ground, within the maximum slope height), and a road's walls are where
-  they don't daylight (`lib/plan/structures.js`). The route search and profile design have their own cross sections
-  (`lib/plan/design.js` - the ground is a plane, its side slope at the centerline, which is what they can afford) - keep
-  their rules the model's: a slope that doesn't daylight within the maximum slope height is a retaining wall.
+- The planning tools use the application's model (`lib/plan/` imports `lib/`'s `model.js`, `geo.js`, and `format.js` -
+  the schema, the cost rates, the cross sections, and the analysis). A plan's cross sections are the model's, on the
+  terrain (`lib/model.js`'s `crossSection` - a slope is followed out to where it meets the ground, within the maximum
+  slope height), and a road's walls are where they don't daylight (`lib/plan/structures.js`). The route search and
+  profile design have their own cross sections (`lib/plan/design.js` - the ground is a plane, its side slope at the
+  centerline, which is what they can afford) - keep their rules the model's: a slope that doesn't daylight within the
+  maximum slope height is a retaining wall.
 - The planning tools' tests never use the network - the USGS services and elevation models are faked
   (`test/plan/terrainHelpers.js`). To check the tools against the real services, plan a site in the scratchpad
   (`node bin/plan.js auto <site.json> <plan.json>`, or `site`, then `options` and `route`).
@@ -96,9 +98,9 @@ project's own procedure ("Performance work", below) takes precedence here.
   `roadOverlaps`). A place to pass through that's a dead end off a road's way is passed by (`lib/plan/engineer.js`'s
   `routePath`), and the plan says how near - a road that overlaps itself yet isn't an option.
 - A run makes its plan in memory (`lib/plan/auto.js`'s `autoPlan`): the tools' functions take a plan and change it or
-  return one, and only the command line's commands (`lib/plan/cli.js` - the one module that parses arguments, which
-  isn't the browser's) and the application's page read and write a plan. What the tools add to a plan is made in the
-  model's order (a test checks a run's plan), so a plan's file is the same whether it's made or made again.
+  return one, and only the command line's commands (`lib/plan/cli.js` - the tools' one module that parses arguments,
+  which isn't the browser's) and the application's page read and write a plan. What the tools add to a plan is made in
+  the model's order (a test checks a run's plan), so a plan's file is the same whether it's made or made again.
 - A plan that's made again is made the same: `auto` doesn't change what a later run reads but the plan config's
   margin (the roads the plan config rules out stay the plan's roads - `--rule-out`), and `site` keeps a plan's site
   data when its grid is the site's, so a run doesn't ask the USGS for it again. A run's plan config is the loaded
@@ -123,8 +125,8 @@ project's own procedure ("Performance work", below) takes precedence here.
   (`test/expected/` has its expected output for the example plan). `lib/cli.js` isn't part of the web application.
 - New code needs tests (`test/*.test.js`, and `test/plan/*.test.js` for the planning tools) that assert behavior - exact
   output, not just coverage. The application's tests run in jsdom with the fakes in `test/appHelpers.js`. Coverage
-  includes the tests' helpers - a helper's branch that no test takes is unused code. Coverage ignores and large HTML/SVG snapshots aren't
-  used - assert on specific elements and counts, and keep `test/expected/` files small.
+  includes the tests' helpers - a helper's branch that no test takes is unused code. Coverage ignores and large HTML/SVG
+  snapshots aren't used - assert on specific elements and counts, and keep `test/expected/` files small.
 - A 3D drawing is an array of drawing operations (`view3DParts`, `canvas.js`) - the browser paints them on a canvas
   (the explorer and the report's 3D views), and the command line's SVG 3D views are the same operations converted to
   markup (`opsToSvg`), so there's one drawing code path. The canvas drawings' terrain point limit adapts to a time
@@ -133,33 +135,34 @@ project's own procedure ("Performance work", below) takes precedence here.
 - Number formatting is `toFixed`'s (`fixed`/`fixedTrim`/`px` in `format.js`), and `round` is
   `Math.round(x * 10 ** d) / 10 ** d` - the drawings and the command line's output depend on them.
 - `static/index.html` preloads every application module (a unit test checks the list) - add a `modulepreload` link with
-  a new module (the planning tools' modules aren't preloaded - they're imported when a plan is run). The modules import
-  the `schema-markdown` package bare (so Node's tests run them as they are), and `make app` stages it next to `lib/` and
-  rewrites their imports to its path - a worker has no import map, so the page has none. The home
-  page (`homePage.js`) opens a plan or makes a new one (`EditPage` - the plan config's form), and shows the loaded
-  plan (`SageRoadApp.loaded` - its config, and its road options): it runs the plan with the planning tools, which it
-  imports when it's run (`importPlan`), clears its road options, and saves it to a file
-  or closes it. The plan config's form is made from the road site model's types (`form.js`), so don't hand-write a
-  member's control. The loaded plan's map (`mapPage.js`, `#var.vMap=true`) draws its config's marks - in latitudes
-  and longitudes (`geo.js`'s `planPoint` and `planLatLong`): a selected mark's points are dragged, or set by their
-  latitudes and longitudes (its panel's text, a line each), and a mark that isn't edited is written as it was. A mark's
-  `found` member is an earlier SageRoad's (a model found the mark for the notes) - the model keeps it so old plans
-  load, and nothing uses it. The report and the 3D explorer are `viewPages.js`'s. The home page links to an example plan if the
-  page's `sageroad` element has a `data-example` attribute (the plan's URL).
+  a new module (the planning tools' modules aren't preloaded - they're imported when a loaded plan's home page or a plan
+  config's form is opened). The modules import the `schema-markdown` package bare (so Node's tests run them as they
+  are), and `make app` stages it next to `lib/` and rewrites their imports to its path - a worker has no import map, so
+  the page has none. The home page (`homePage.js`) opens a plan or makes a new one (`EditPage` - the plan config's
+  form), and shows the loaded plan (`SageRoadApp.loaded` - its config, and its road options): it runs the plan with the
+  planning tools, which it imports when it shows the plan (`importPlan`), clears its road options, and saves it to a
+  file or closes it. A run is the application's (`SageRoadApp.running`) - the home page that's opened again while it
+  runs shows it, and a run whose plan is replaced is stopped. The plan config's form is made from the road site model's
+  types (`form.js`), so don't hand-write a member's control. The loaded plan's map (`mapPage.js`, `#var.vMap=true`)
+  draws its config's marks - in latitudes and longitudes (`geo.js`'s `planPoint` and `planLatLong`): a selected mark's
+  points are dragged, or set by their latitudes and longitudes (its panel's text, a line each), and a mark that isn't
+  edited is written as it was. A mark's `found` member is an earlier SageRoad's (a model found the mark for the notes) -
+  the model keeps it so old plans load, and nothing uses it. The report and the 3D explorer are `viewPages.js`'s. The
+  home page links to an example plan if the page's `sageroad` element has a `data-example` attribute (the plan's URL).
 - The application works offline (`lib/offline.js` - its service worker, which caches the application's files, each
-  version in its own cache) and it's installable (`static/manifest.webmanifest`), as markdown-up and picoshelf are:
-  its icon is `static/icon.svg`, in the subset of SVG that javascript-build's icon renderer draws (paths and shapes -
-  the road is a gap in the ground's path, not a mask), and its PNGs (`make icons` - the favicon's, the home screen's,
-  and the manifest's) are committed. The staging (`lib/webSite.js`, run by `tools/webSite.js` - `make app`) checks
-  the staged site (every link, manifest icon, and import is the site's, every module is imported, its only web
-  addresses are the USGS's and text, and the manifest has no `id` - an app's ID is resolved against the site's origin,
-  so `"id": "./"` would be every craigahobbs.github.io app's, and installing one replaces the other: the application's
-  ID is its start URL), and writes the service worker script (`sw.js`, at the site's root - `offline.js` as a
-  classic script, so it has no imports and one export) with the site's version, a digest of its files. The page registers it (its element's `data-offline` attribute is its URL -
-  `SageRoadApp.startOffline`), and a new version that's waiting is the page's update notice. `offline.js` and
-  `webSite.js` aren't the page's modules - `make app` doesn't stage them. SageRoad's old address, `viewer/`, is a
-  redirect page (`static/viewer/index.html`) - the archived Python package's 1.1.0 release (its PyPI page, its page's
-  notice, and its command line) links to it, so keep it.
+  version in its own cache) and it's installable (`static/manifest.webmanifest`), as markdown-up and picoshelf are: its
+  icon is `static/icon.svg`, in the subset of SVG that javascript-build's icon renderer draws (paths and shapes - the
+  road is a gap in the ground's path, not a mask), and its PNGs (`make icons` - the favicon's, the home screen's, and
+  the manifest's) are committed. The staging (`lib/webSite.js`, run by `tools/webSite.js` - `make app`) checks the
+  staged site (every link, manifest icon, and import is the site's, every module is imported, its only web addresses are
+  the USGS's and text, and the manifest has no `id` - an app's ID is resolved against the site's origin, so `"id": "./"`
+  would be every craigahobbs.github.io app's, and installing one replaces the other: the application's ID is its start
+  URL), and writes the service worker script (`sw.js`, at the site's root - `offline.js` as a classic script, so it has
+  no imports and one export) with the site's version, a digest of its files. The page registers it (its element's
+  `data-offline` attribute is its URL - `SageRoadApp.startOffline`), and a new version that's waiting is the page's
+  update notice. `offline.js` and `webSite.js` aren't the page's modules - `make app` doesn't stage them. SageRoad's old
+  address, `viewer/`, is a redirect page (`static/viewer/index.html`) - the archived Python package's 1.1.0 release (its
+  PyPI page, its page's notice, and its command line) links to it, so keep it.
 - simple-esm-lint's `id-length` rule is off (`LINT_ARGS` in the makefile) for the coordinate names `x`, `y`, and `z` -
   other names are two characters or longer.
 

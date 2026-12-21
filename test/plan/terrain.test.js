@@ -4,6 +4,7 @@ import {
 } from '../../lib/plan/terrain.js';
 import {gridUtm, plane, siteEast, siteNorth, testImage, testIo, testSite} from './terrainHelpers.js';
 import {project, transverseMercator} from '../../lib/geo.js';
+import {Buffer} from 'node:buffer';
 import assert from 'node:assert/strict';
 import {round} from '../../lib/format.js';
 import test from 'node:test';
@@ -387,6 +388,17 @@ test('readTile', async () => {
     // A smaller grid's tile is the cached tile, too
     const smaller = await readTile(io, 'plan.work/terrain', model, smallLayout({'margin': 10}));
     assert.deepEqual([smaller.window, io.opened.length], [window, 1]);
+
+    // The cached tile's bytes that are a part of a larger buffer's - as Node reads a small file's
+    const tilePath = 'plan.work/terrain/USGS_1M_13_x47y443_CO_New_2020.f32';
+    const tileBytes = io.files[tilePath];
+    const pool = new Uint8Array(tileBytes.length + 64).fill(255);
+    pool.set(tileBytes, 5);
+    io.files[tilePath] = Buffer.from(pool.buffer, 5, tileBytes.length);
+    const pooled = await readTile(io, 'plan.work/terrain', model, layout);
+    assert.equal(pooled.data.buffer.byteLength, tileBytes.length);
+    assert.deepEqual(pooled.data, tile.data);
+    io.files[tilePath] = tileBytes;
 
     // A larger grid's tile is read from the model
     const larger = await readTile(io, 'plan.work/terrain', model, smallLayout({'margin': 40}));

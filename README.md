@@ -89,8 +89,9 @@ criteria, marks, and the roads it rules out), and what can be done with it:
   **Done** makes the marks the plan's. Run the plan again to engineer its road options with the
   marks - its site's data is kept, so the USGS isn't asked for it again.
 - **Run Plan** - the run's steps are shown as it goes, with its time, and its result and report when
-  it's done. The run is made in the background, so the page goes on while it runs. **Stop** stops it
-  at once - and its work is thrown away. The road options it engineers are the plan's (see Planning
+  it's done. The run is made in the background, so the page goes on while it runs - the home page
+  that's opened again shows it - and a run whose plan is replaced by another is stopped. **Stop**
+  stops it at once - and its work is thrown away. The road options it engineers are the plan's (see Planning
   a road, below). A plan that's run again keeps its site's data (its terrain, streams, roads, and
   map), so the USGS isn't asked for it again - unless its points, units, margin, or spacing changed,
   or "Fetch the site's data from the USGS again" is checked. **Clear Road Options** clears them - the
@@ -155,9 +156,10 @@ A run of the plan:
      that way (named for its side - "West Corridor"), if it's a real choice: within the grade limit,
      apart from them, and at most three times the least-cost option's cost score. Otherwise the
      plan's description says why there isn't one.
-   - **Via PLACE** - a road through each place the road must pass through. A place that's a dead
-     end off the road's way - the road would go out to it and return the way it came - is passed
-     by: the plan's description says how near the road passes it.
+   - **Via PLACE** - a road through each place the road must pass through (places of one name are
+     "Via PLACE", "Via PLACE (2)", and so on). A place that's a dead end off the road's way - the
+     road would go out to it and return the way it came - is passed by: the plan's description says
+     how near the road passes it.
 
    A road is found by a least-cost lattice search (with radius-constrained turns, and grade, side
    slope, stream crossing, rock, and exclusion costs) - a road doesn't cross itself, run back along
@@ -242,7 +244,8 @@ plan stays loaded):
 - **Design warnings** - grades over the maximum, curves under the minimum radius, slopes that don't
   daylight - that don't meet the ground within the maximum slope height (retaining walls needed) -
   walls over the maximum height, unprotected stream crossings,
-  exclusion areas, and ends that miss the start/end points or don't tie in to the ground
+  exclusion areas, structures beyond the end of the road, and ends that miss the start/end points or
+  don't tie in to the ground
 - **Structures** and the **source map** image
 
 The 3D views are drawn from the plan's full elevation grid, as detailed as the computer can draw
@@ -501,8 +504,9 @@ twice). The run's plan config changes when its margin does - the plan keeps it (
 application's loaded plan's config is the run's, and the command line writes its file.
 
 What a road must do is its plan config's - a run infers nothing, and asks no model. Its design criteria are the
-road's width and surface, its maximum grade and minimum radius, and the depth of a stream crossing's fill that a
-bridge replaces (`bridgeFill`). The existing roads it rules out (`ruleOut` - their names, whatever their case) aren't
+road's width and surface, its maximum grade and minimum radius, the depth of a stream crossing's fill that a
+bridge replaces (`bridgeFill`), and whether the existing roads a road follows are upgraded or rebuilt
+(`existingRoads`). The existing roads it rules out (`ruleOut` - their names, whatever their case) aren't
 followed (`options` and `route` don't follow them - `--rule-out` - and they stay the plan's roads, so a plan that's
 made again is made the same) - a name that isn't one of the site's roads' is reported, and it's in the plan's
 limitations, as is a place to pass through that the road can't. Its notes aren't acted on: they open the plan's
@@ -510,7 +514,7 @@ description, a paragraph each.
 
 A run makes its plan in memory: the tools' functions take a plan and change it or return one (`createSite`,
 `standardOptions`, `corridorOption`, `engineerOption`, `keepOptions`, `addDraws`, `describePlan`), and a plan is
-read and written only by the command line's commands (`lib/plan/cli.js` - it's the one module that parses arguments, and
+read and written only by the command line's commands (`lib/plan/cli.js` - it's the tools' one module that parses arguments, and
 it isn't the browser's) and the application's page. The plan a run returns is in the model's order - its site's plan
 is validated, and what the tools add to it is made in that order. A run's files are its work directory's (the
 terrain cache) and its map image. A terrain's draws,

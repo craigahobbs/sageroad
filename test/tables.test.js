@@ -5,11 +5,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 
-// Validate a road plan model and analyze its first option - returns the plan's units, the option, and its analysis
+// Validate a road plan model and analyze its first option - returns the plan, its units, the option, and its analysis
 function analyze(planValue) {
     const {plan} = validatePlan(planValue);
     const [option] = plan.options;
-    return {'units': plan.units, option, 'analysis': analyzeOption(plan, 0, planTopo(plan))};
+    return {plan, 'units': plan.units, option, 'analysis': analyzeOption(plan, 0, planTopo(plan))};
 }
 
 
@@ -61,10 +61,14 @@ test('costTable, overhaul', () => {
     feetPlan.options[0].alignment[0].z = 95;
     const feet = analyze(feetPlan);
     assert.equal(feet.analysis.costs[6].quantity.toFixed(2), '7934.72');
-    assert.equal(feet.analysis.costs[6].cost.toFixed(2), (7934.72 * 0.3048 ** 3).toFixed(2));
-    assert.equal(feet.analysis.total.toFixed(2), '1885.30');
+
+    // Its cost is its cubic meter-kilometers' - the haul's distance is in feet, too (0.3048 ** 4), at 1000 per
+    // cubic meter-kilometer
+    assert.equal(feet.analysis.costs[6].cost.toFixed(2), (7934.72 * 0.3048 ** 4 / 1000 * 1000).toFixed(2));
+    assert.equal(feet.analysis.costs[6].cost.toFixed(2), '68.48');
+    assert.equal(feet.analysis.total.toFixed(2), '1713.48');
     assert.deepEqual(costTable(feet.units, feet.analysis).rows.find((row) => row[0] === 'Overhaul'),
-        ['Overhaul', '0 cy-mi', '0.2', '11.9%']);
+        ['Overhaul', '0 cy-mi', '0.1', '4.0%']);
 
     // A road across flat ground, from a 2 m cut to a 2 m fill - the cut is hauled to the fill
     const metersPlan = planSimple();
@@ -88,8 +92,8 @@ test('costTable, overhaul', () => {
 
 
 test('structuresTable', () => {
-    const {units, option, analysis} = analyze(planComplex());
-    assert.deepEqual(structuresTable(units, option, analysis), {
+    const {plan, option, analysis} = analyze(planComplex());
+    assert.deepEqual(structuresTable(plan, option, analysis), {
         'fields': [['Type', 'left'], ['Name', 'left'], ['Station', 'left'], ['Side', 'left'], ['Detail', 'left']],
         'rows': [
             ['Retaining wall', '', '0+00 to 0+05', 'both', 'Maximum height 6.0 ft'],
@@ -104,10 +108,37 @@ test('structuresTable', () => {
 });
 
 
+// A road north across a 30% slope, 1 ft above the ground at its centerline - its left wall holds its fill, and its right
+// wall its cut
+test('structuresTable, a wall\'s height is its side\'s', () => {
+    const walls = planExistingRoad();
+    walls.start = {'x': 20, 'y': 0};
+    walls.end = {'x': 20, 'y': 40};
+    walls.options[0].alignment = [{'x': 20, 'y': 0, 'z': 107}, {'x': 20, 'y': 40, 'z': 107}];
+    walls.options[0].structures = [
+        {'type': 'retainingWall', 'station': 10, 'endStation': 30, 'side': 'left'},
+        {'type': 'retainingWall', 'station': 10, 'endStation': 30, 'side': 'right'},
+        {'type': 'retainingWall', 'station': 10, 'endStation': 30}
+    ];
+    const {plan, option, analysis} = analyze(walls);
+    assert.deepEqual(analysis.samples.slice(3, 5).map((sample) => [sample.left.wall, sample.right.wall]), [[2.5, 0.5], [2.5, 0.5]]);
+    assert.deepEqual(structuresTable(plan, option, analysis).rows, [
+        ['Retaining wall', '', '0+10 to 0+30', 'left', 'Maximum height 2.5 ft'],
+        ['Retaining wall', '', '0+10 to 0+30', 'right', 'Maximum height 0.5 ft'],
+        ['Retaining wall', '', '0+10 to 0+30', 'both', 'Maximum height 2.5 ft']
+    ]);
+});
+
+
 test('structuresTable, an existing road and a meters plan', () => {
     const existing = analyze(planExistingRoad());
-    assert.deepEqual(structuresTable(existing.units, existing.option, existing.analysis).rows,
+    assert.deepEqual(structuresTable(existing.plan, existing.option, existing.analysis).rows,
         [['Existing road', '', '0+20 to 0+40', '', 'Upgrade 20 ft']]);
+
+    // An existing road that the design criteria rebuild
+    const rebuilt = analyze({...planExistingRoad(), 'criteria': {'existingRoads': 'rebuild'}});
+    assert.deepEqual(structuresTable(rebuilt.plan, rebuilt.option, rebuilt.analysis).rows,
+        [['Existing road', '', '0+20 to 0+40', '', 'Rebuild 20 ft']]);
 
     const plan = planSimple();
     plan.options[0].alignment = [{'x': 0, 'y': 20, 'z': 103}, {'x': 40, 'y': 20, 'z': 103}];
@@ -117,8 +148,8 @@ test('structuresTable, an existing road and a meters plan', () => {
         {'type': 'retainingWall', 'station': 30, 'endStation': 40, 'side': 'left', 'name': 'Wall'},
         {'type': 'turnout', 'station': 5, 'endStation': 15, 'side': 'left'}
     ];
-    const {units, option, analysis} = analyze(plan);
-    assert.deepEqual(structuresTable(units, option, analysis).rows, [
+    const {'plan': metersPlan, option, analysis} = analyze(plan);
+    assert.deepEqual(structuresTable(metersPlan, option, analysis).rows, [
         ['Culvert', '', '0+013', '', 'Diameter 0.45 m'],
         ['Culvert', 'Big', '0+020', '', 'Diameter 0.91 m'],
         ['Retaining wall', 'Wall', '0+030 to 0+040', 'left', 'Maximum height 0.5 m'],

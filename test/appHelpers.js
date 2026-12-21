@@ -7,7 +7,7 @@ import {setImmediate as nextTask} from 'node:timers/promises';
 
 // The canvas 2D context methods the drawings call
 const contextMethods = [
-    'arc', 'beginPath', 'closePath', 'fill', 'fillRect', 'fillText', 'lineTo', 'moveTo', 'putImageData', 'roundRect', 'setLineDash',
+    'arc', 'beginPath', 'closePath', 'fill', 'fillRect', 'fillText', 'lineTo', 'moveTo', 'putImageData', 'setLineDash',
     'setTransform', 'stroke', 'strokeText'
 ];
 

@@ -120,6 +120,11 @@ test('validateSite, invalid sites', () => {
     const noLength = siteMinimal();
     noLength.end = {...noLength.start, 'label': 'End'};
     assert.deepEqual(validateSite(noLength), {'error': 'The start and end points are the same point'});
+
+    // A number that's too large is infinity - a JSON file's "1e999"
+    const infinite = {...siteMinimal(), 'criteria': JSON.parse('{"width": 1e999}')};
+    assert.equal(infinite.criteria.width, Infinity);
+    assert.deepEqual(validateSite(infinite), {'error': 'Invalid value for member "criteria.width", expected a finite number'});
 });
 
 

@@ -103,6 +103,16 @@ test('projection', () => {
     view = projection(topo, {'azimuth': 0, 'tilt': 120, 'exaggeration': 1}, 100, 100);
     assert.deepEqual(round6([view.sinTilt, view.cosTilt]), [1, 0]);
 
+    // The vertical exaggeration is within its limits - a view of none is the least's, not a division by zero
+    assert.deepEqual(
+        [0, -3, 0.5, 2.5, 5, 80].map((exaggeration) => projection(topo, {'azimuth': 30, 'tilt': 35, exaggeration}, 100, 100).exaggeration),
+        [1, 1, 1, 2.5, 5, 5]
+    );
+    assert.deepEqual(
+        projection(topo, {'azimuth': 30, 'tilt': 35, 'exaggeration': 0}, 100, 100),
+        projection(topo, {'azimuth': 30, 'tilt': 35, 'exaggeration': 1}, 100, 100)
+    );
+
     // The scale doesn't change as the view rotates
     for (const azimuth of [0, 30, 45, 60, 90, 135, 210, 330]) {
         view = projection(topo, {azimuth, 'tilt': 35, 'exaggeration': 1.5}, 100, 100);

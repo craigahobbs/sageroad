@@ -12,8 +12,8 @@ Topography: 503 x 595 grid, 5 ft spacing, 2,510 x 2,970 ft, elevations 718.1 to 
 | Option         | Length | Max Grade | Cut   | Fill  | Borrow | Waste | Warnings | Cost Score |
 |----------------|--------|-----------|-------|-------|--------|-------|----------|------------|
 | Existing Roads | 2,120  | 11.1%     | 1,690 | 1,432 | 0      | 38    | 0        | 142.6      |
-| New Road       | 2,280  | 11.0%     | 2,209 | 465   | 0      | 1,457 | 0        | 178.3      |
-| West Corridor  | 2,304  | 11.0%     | 6,039 | 414   | 0      | 4,839 | 0        | 287.6      |
+| New Road       | 2,280  | 11.0%     | 2,209 | 465   | 0      | 1,457 | 0        | 177.1      |
+| West Corridor  | 2,304  | 11.0%     | 6,039 | 414   | 0      | 4,839 | 0        | 276.3      |
 
 ## Option 0: Existing Roads
 
@@ -50,17 +50,17 @@ None
 
 | Item                     |  Quantity | Cost Score | Share |
 |--------------------------|----------:|-----------:|------:|
-| Clearing and grubbing    | 49,198 sf |        9.1 |  5.1% |
-| Common excavation        |  2,209 cy |       33.8 | 18.9% |
+| Clearing and grubbing    | 49,198 sf |        9.1 |  5.2% |
+| Common excavation        |  2,209 cy |       33.8 | 19.1% |
 | Embankment               |    465 cy |        2.3 |  1.3% |
-| Waste (export)           |  1,457 cy |       11.1 |  6.2% |
-| Overhaul                 | 166 cy-mi |        1.7 |  0.9% |
-| Surfacing (gravel)       | 34,425 sf |       60.8 | 34.1% |
-| Ditches and cross drains |  2,280 ft |       31.3 | 17.5% |
-| Culverts (1)             |     21 ft |        8.6 |  4.8% |
+| Waste (export)           |  1,457 cy |       11.1 |  6.3% |
+| Overhaul                 | 166 cy-mi |        0.5 |  0.3% |
+| Surfacing (gravel)       | 34,425 sf |       60.8 | 34.3% |
+| Ditches and cross drains |  2,280 ft |       31.3 | 17.7% |
+| Culverts (1)             |     21 ft |        8.6 |  4.9% |
 | Erosion control          | 49,198 sf |        3.4 |  1.9% |
-| Mobilization             |           |       16.2 |  9.1% |
-| **Total**                |           |  **178.3** |       |
+| Mobilization             |           |       16.1 |  9.1% |
+| **Total**                |           |  **177.1** |       |
 
 ### Design Warnings
 
@@ -81,17 +81,17 @@ None
 
 | Item                     |    Quantity | Cost Score | Share |
 |--------------------------|------------:|-----------:|------:|
-| Clearing and grubbing    |   50,678 sf |        9.4 |  3.3% |
-| Common excavation        |    6,039 cy |       92.3 | 32.1% |
+| Clearing and grubbing    |   50,678 sf |        9.4 |  3.4% |
+| Common excavation        |    6,039 cy |       92.3 | 33.4% |
 | Embankment               |      414 cy |        2.1 |  0.7% |
-| Waste (export)           |    4,839 cy |       37.0 | 12.9% |
-| Overhaul                 | 1,461 cy-mi |       14.7 |  5.1% |
-| Surfacing (gravel)       |   34,757 sf |       61.4 | 21.3% |
-| Ditches and cross drains |    2,304 ft |       31.6 | 11.0% |
-| Culverts (1)             |       14 ft |        9.4 |  3.3% |
-| Erosion control          |   50,678 sf |        3.5 |  1.2% |
-| Mobilization             |             |       26.1 |  9.1% |
-| **Total**                |             |  **287.6** |       |
+| Waste (export)           |    4,839 cy |       37.0 | 13.4% |
+| Overhaul                 | 1,461 cy-mi |        4.5 |  1.6% |
+| Surfacing (gravel)       |   34,757 sf |       61.4 | 22.2% |
+| Ditches and cross drains |    2,304 ft |       31.6 | 11.4% |
+| Culverts (1)             |       14 ft |        9.4 |  3.4% |
+| Erosion control          |   50,678 sf |        3.5 |  1.3% |
+| Mobilization             |             |       25.1 |  9.1% |
+| **Total**                |             |  **276.3** |       |
 
 ### Design Warnings
 

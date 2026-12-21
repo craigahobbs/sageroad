@@ -98,6 +98,29 @@ test('auto, a place to pass through that\'s a dead end', async () => {
 });
 
 
+test('auto, places to pass through of one name', async () => {
+    // Each of the places has its own option - the second's is numbered
+    const base = autoSite();
+    const site = autoSite({
+        'passThrough': [{'name': 'Gate', ...siteLatLong(base, 200, 320)}, {'name': 'Gate', ...siteLatLong(base, 400, 200)}]
+    });
+    const io = await runAuto(site);
+    assert.equal(io.code, 0);
+    assert.deepEqual(io.output.join('').split('\n').filter((line) => /^Place|^Option \d/.test(line)), [
+        'Place: "Via Gate" passes through "Gate"',
+        'Place: "Via Gate (2)" passes through "Gate"',
+        'Option 0: "New Road" - cost score 72.4, design warnings: 0',
+        'Option 1: "Via Gate (2)" - cost score 82.8, design warnings: 0',
+        'Option 2: "North Corridor" - cost score 85.1, design warnings: 0',
+        'Option 3: "Via Gate" - cost score 89.3, design warnings: 0'
+    ]);
+    const nearest = (name, x, y) => Math.round(
+        Math.min(...io.plan.options.find((option) => option.name === name).alignment.map((point) => Math.hypot(point.x - x, point.y - y)))
+    );
+    assert.deepEqual([nearest('Via Gate', 200, 320), nearest('Via Gate (2)', 400, 200)], [2, 2]);
+});
+
+
 test('auto, the options\' limit', async () => {
     // The site has an existing road from the start point to the end point, and the plan config's four places to pass
     // through - the plan keeps its four best options

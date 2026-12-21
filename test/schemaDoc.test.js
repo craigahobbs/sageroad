@@ -114,7 +114,18 @@ test('schemaDocMarkdown, dicts', () => {
 test('buildDoc', () => {
     const {title, html} = buildDoc({'vFile': 'a.json', 'vDoc': true, 'vOption': 1});
     assert.equal(title, 'SageRoad Road Plan Model');
-    assert.equal(html.split('\n').slice(1).join('\n'), markdownHtml(schemaDocMarkdown(sageRoadTypes, 'RoadPlan')));
+    assert.equal(
+        html.split('\n').slice(1).join('\n'),
+        markdownHtml(schemaDocMarkdown(sageRoadTypes, 'RoadPlan')).replaceAll(
+            '<a href="#', '<a href="#var.vDoc=true&amp;var.vFile=&#039;a.json&#039;&amp;var.vOption=1&amp;'
+        )
+    );
+
+    // A type's link is the page's, with the type's header
+    assert.ok(html.includes(
+        '<a href="#var.vDoc=true&amp;var.vFile=&#039;a.json&#039;&amp;var.vOption=1&amp;struct-georeference">Georeference</a>'
+    ));
+    assert.equal(html.includes('<a href="#struct-'), false);
     assert.ok(html.includes('<h3 id="struct-roadsite">struct RoadSite</h3>'));
     assert.deepEqual(html.split('\n').slice(0, 2), [
         '<p><a href="#var.vFile=&#039;a.json&#039;&amp;var.vOption=1">Back</a></p>',

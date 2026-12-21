@@ -161,6 +161,26 @@ test('validatePlan, ragged rows', () => {
 });
 
 
+// A JSON file's number that's too large ("1e999") is infinity - it isn't a plan's number
+test('validatePlan, infinite numbers', () => {
+    const spacing = fixturePlan();
+    spacing.topography.spacing = JSON.parse('1e999');
+    assert.equal(spacing.topography.spacing, Infinity);
+    assert.deepEqual(validatePlan(spacing), {'error': 'Invalid value for member "topography.spacing", expected a finite number'});
+
+    const ground = fixturePlan();
+    ground.topography.elevations[1][2] = -Infinity;
+    assert.deepEqual(
+        validatePlan(ground),
+        {'error': 'Invalid value for member "topography.elevations.1.2", expected a finite number'}
+    );
+
+    const grade = fixturePlan();
+    grade.options[0].alignment[1].z = Infinity;
+    assert.deepEqual(validatePlan(grade), {'error': 'Invalid value for member "options.0.alignment.1.z", expected a finite number'});
+});
+
+
 test('validatePlan, structure endStation', () => {
     const plan = planSimple();
     const [option] = plan.options;
@@ -1065,6 +1085,23 @@ test('analyzeOption', () => {
 });
 
 
+// A structure that's beyond the end of the road is named as the structures table names it
+test('analyzeOption, structures beyond the end of the road', () => {
+    const plan = planExistingRoad();
+    plan.options[0].structures = [
+        {'type': 'existingRoad', 'station': 20, 'endStation': 60},
+        {'type': 'retainingWall', 'station': 45, 'endStation': 50},
+        {'type': 'turnout', 'station': 30, 'endStation': 41},
+        {'type': 'bridge', 'station': 8, 'endStation': 12}
+    ];
+    assert.deepEqual(analyze(plan).warnings.filter((warning) => warning.endsWith('beyond the end of the road')), [
+        'The existing road at 0+20 is beyond the end of the road',
+        'The retaining wall at 0+45 is beyond the end of the road',
+        'The turnout at 0+30 is beyond the end of the road'
+    ]);
+});
+
+
 test('analyzeOption warnings', () => {
     const plan = fixturePlan();
     plan.options[0].structures = [];
@@ -1150,6 +1187,10 @@ test('planText', () => {
 
     // The plan isn't changed
     assert.deepEqual(plan.topography.elevations, [[100, 101.5, 103], [99.25, 100, 101]]);
+
+    // A plan's text that's the elevations' placeholder is kept
+    const placeholderPlan = {...plan, 'title': '__ELEVATIONS__'};
+    assert.deepEqual(JSON.parse(planText(placeholderPlan)), placeholderPlan);
 });
 
 

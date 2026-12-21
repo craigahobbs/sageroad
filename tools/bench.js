@@ -13,7 +13,7 @@ import {spawn} from 'node:child_process';
 import {tmpdir} from 'node:os';
 
 
-const keyCodes = {'ArrowLeft': 37, 'ArrowUp': 38, 'ArrowRight': 39, 'ArrowDown': 40, 'KeyQ': 81};
+const keyCodes = {'ArrowLeft': 37, 'ArrowUp': 38, 'ArrowRight': 39, 'ArrowDown': 40};
 const defaultChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 

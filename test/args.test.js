@@ -1,4 +1,4 @@
-import {argsLink, argsParse, argsURL, parseHash, parseLiteral, sageRoadArguments} from '../lib/args.js';
+import {argsLink, argsMarkdown, argsParse, argsURL, parseHash, parseLiteral, sageRoadArguments} from '../lib/args.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -129,6 +129,17 @@ test('argsParse', () => {
             'option': 0, 'azimuth': 30, 'tilt': 35, 'exaggeration': 1.5, 'zoom': 1, 'explore': false, 'doc': false, 'map': false
         }
     );
+
+    // Numbers that aren't finite ("1e999") are invalid, and an option that isn't an integer is
+    assert.deepEqual(
+        argsParse({
+            ...parseHash('#var.vAzimuth=1e999&var.vX=-1e999&var.vOption=1e999&var.vTilt=40').globals, 'vY': NaN, 'vExaggeration': 2
+        }),
+        {
+            'option': 0, 'azimuth': 30, 'tilt': 40, 'exaggeration': 2, 'zoom': 1, 'explore': false, 'doc': false, 'map': false
+        }
+    );
+    assert.equal(argsParse({'vOption': 1.5}).option, 0);
 });
 
 
@@ -169,4 +180,27 @@ test('argsLink', () => {
     assert.equal(argsLink({'vFile': 'a&b.json'}, '<3D>'), '<a href="#var.vFile=&#039;a%26b.json&#039;">&lt;3D&gt;</a>');
     assert.equal(argsLink({'vFile': "it's.json"}, 'Explore', {'explore': true}),
         '<a href="#var.vExplore=true&amp;var.vFile=&#039;it%5C&#039;s.json&#039;">Explore</a>');
+});
+
+
+test('argsMarkdown', () => {
+    // A link to a header is the page's URL with the header's ID - another link is its own
+    const lines = ['# The Cost', '', 'See [the cost](#the-cost), [the site](https://example.com/#site), and `<a href="#code">`.'];
+    assert.equal(
+        argsMarkdown({'vFile': 'a.json', 'vOption': 1}, lines),
+        '<h1 id="the-cost">The Cost</h1>\n' +
+        '<p>See <a href="#var.vFile=&#039;a.json&#039;&amp;var.vOption=1&amp;the-cost">the cost</a>, ' +
+        '<a href="https://example.com/#site">the site</a>, and <code>&lt;a href=&quot;#code&quot;&gt;</code>.</p>'
+    );
+    assert.deepEqual(
+        parseHash("#var.vFile='a.json'&var.vOption=1&the-cost"),
+        {'globals': {'vFile': 'a.json', 'vOption': 1}, 'headerId': 'the-cost'}
+    );
+
+    // A page's explicit arguments are its URL's
+    assert.equal(argsMarkdown({'vDoc': true, 'vOption': 0}, ['[top](#top)']), '<p><a href="#var.vDoc=true&amp;top">top</a></p>');
+
+    // The home page's
+    assert.equal(argsMarkdown({}, ['[top](#top)']), '<p><a href="#var=&amp;top">top</a></p>');
+    assert.deepEqual(parseHash('#var=&top'), {'globals': {}, 'headerId': 'top'});
 });

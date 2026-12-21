@@ -450,6 +450,17 @@ test('followRoads, the road\'s line', () => {
         followRoads([[23.5, 47], [47, 47], [94, 47], [117.5, 47]], flags('0111'), hairpin, 23.5, 10, 10).points,
         [[23.5, 47], [47, 50], [94, 52], [117.5, 47]]
     );
+
+    // A run's point that isn't within the lattice spacing of a road is where it is - a place to pass through beside
+    // the road is the path's point, in the place of its node on the road. The road's points between the points before
+    // and after it aren't the route's.
+    const straight = road([[0, 50], [80, 50], [80, 52], [160, 52]]);
+    const beside = followRoads([[23.5, 47], [47, 47], [70.5, 80], [94, 47], [117.5, 47]], flags('01111'), straight, 23.5, 10, 10);
+    assert.deepEqual(beside.points, [[23.5, 47], [47, 50], [70.5, 80], [94, 52], [117.5, 47]]);
+    assert.deepEqual(
+        beside.ranges,
+        [[0, polylineStations(beside.points.map((point) => point[0]), beside.points.map((point) => point[1])).at(-1)]]
+    );
 });
 
 
@@ -460,6 +471,20 @@ test('routeSearch', () => {
     assert.deepEqual(route, expected['route-plane']);
     assert.equal(route.lattice, 23.5);
     assert.deepEqual([route.path[0], route.path.at(-1)], [[50, 50], [150, 250]]);
+
+    // A start point and an end point of one node are the route's points, both - a place to pass through beside the
+    // start, say - and its heading is the start's. One point is the route's point.
+    const planeTopo = planTopo(plane);
+    const planeDesign = createDesign(plane, designArgs());
+    assert.deepEqual(searchTopo(planeTopo, planeDesign, [50, 50], [55, 48], 1, 1), {
+        'path': [[50, 50], [55, 48]], 'existing': [false, false], 'headings': [null, null], 'lattice': 23.5, 'heading': 16
+    });
+    assert.deepEqual(searchTopo(planeTopo, planeDesign, [50, 50], [55, 48], 1, 1, 4), {
+        'path': [[50, 50], [55, 48]], 'existing': [false, false], 'headings': [4, 4], 'lattice': 23.5, 'heading': 4
+    });
+    assert.deepEqual(searchTopo(planeTopo, planeDesign, [50, 50], [50, 50], 1, 1), {
+        'path': [[50, 50]], 'existing': [false], 'headings': [null], 'lattice': 23.5, 'heading': 16
+    });
 
     // A start heading (a previous leg's), and stricter grades
     route = search(plane, designArgs(), [50, 50], [150, 250], 1, 1, 4, 0.01, 0.005);

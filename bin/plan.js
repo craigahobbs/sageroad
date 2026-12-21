@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// plan.js - the SageRoad planning tools' command line (see lib/cli.js) - its "-h" argument prints its usage
+// plan.js - the SageRoad planning tools' command line (see lib/plan/cli.js) - its "-h" argument prints its usage
 
 import {fetchBytes, fetchJson} from '../lib/plan/usgs.js';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';

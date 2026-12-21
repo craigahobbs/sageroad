@@ -346,6 +346,26 @@ test('the map page', async (context) => {
 });
 
 
+test('the map page, Escape while a point is dragged', async (context) => {
+    // Escape while a selected area's corner is dragged - the area isn't selected, and the drag is over: the corner stays
+    // where it is
+    const {browser, page} = await startMap(context);
+    const {document} = browser;
+    clickMap(browser, page, [130, 125]);
+    assert.equal(page.selected, 0);
+    pointer(browser, page, 'pointerdown', [160, 150]);
+    const [cornerX, cornerY] = page.toScreen([160, 150]);
+    pointer(browser, page, 'pointermove', null, [cornerX + 20.6, cornerY]);
+    assert.deepEqual(rounded(page.marks[0].points), [[100, 100], [160, 100], [170, 150], [100, 150]]);
+    fire(browser, document, 'keydown', {'key': 'Escape'});
+    assert.deepEqual([page.selected, document.getElementById('sageroad-map-points')], [null, null]);
+    pointer(browser, page, 'pointermove', null, [cornerX + 61.8, cornerY]);
+    pointer(browser, page, 'pointerup', null, [cornerX + 61.8, cornerY]);
+    assert.deepEqual(browser.errors, []);
+    assert.deepEqual([rounded(page.marks[0].points), page.selected], [[[100, 100], [160, 100], [170, 150], [100, 150]], null]);
+});
+
+
 test('the map page, its backdrops', async (context) => {
     // The plan's topographic map image (a data URL), and its shaded relief - drawn on a canvas
     const image = 'data:image/png;base64,iVBORw==';

@@ -96,7 +96,11 @@ test('routeUsage', () => {
     assert.ok(routeUsage.every((line) => line.length <= 120));
     assert.equal(optionsUsage[0], 'usage: plan options <plan.json> [options]');
     assert.ok(optionsUsage.every((line) => line.length <= 120));
-    assert.deepEqual(optionsUsage.slice(-13, -2), routeUsage.slice(13, 24));
+    assert.deepEqual(optionsUsage.slice(-14, -2), routeUsage.slice(13, 25));
+    assert.deepEqual(routeUsage.slice(18, 20), [
+        '  -g, --grade GRADE              the design grade, in percent (default is 1 less than the maximum grade, or',
+        '                                 90% of it if that\'s more)'
+    ]);
     assert.ok(optionsUsage.at(-2).startsWith('  --rule-out NAME '));
     assert.ok(routeUsage.some((line) => line.startsWith('  --rule-out NAME ')));
 });
@@ -256,6 +260,23 @@ test('route, a via point the road turns back at', () => {
     ]});
     assert.equal(alignmentOverlaps(routed, routed.options[0]), null);
     assert.equal(Math.max(...routed.options[0].alignment.map((point) => point.y)), 937.02);
+});
+
+
+// A via point of the start point's node of the route search, or of the end point's - the road starts and ends at the
+// plan's points
+test('route, a via point beside the start point, and one beside the end point', () => {
+    for (const via of ['3,2', '21,21', '788,788']) {
+        const plan = planePlan({'rise': 0.02, 'size': 81});
+        plan.start = {'x': 11, 'y': 11};
+        plan.end = {'x': 800, 'y': 800};
+        const {result, 'plan': routed} = run(plan, ['route', 'plan.json', '-n', 'Road', '-v', via]);
+        assert.equal(result.code, 0, via);
+        const [{alignment}] = routed.options;
+        assert.deepEqual([alignment[0].x, alignment[0].y, alignment.at(-1).x, alignment.at(-1).y], [11, 11, 800, 800], via);
+        const {'plan': valid} = validatePlan(routed);
+        assert.deepEqual(analyzeOption(valid, 0, planTopo(valid)).warnings, [], via);
+    }
 });
 
 
@@ -851,6 +872,32 @@ test('corridorReason', () => {
     const turnsBack = {'error': null, 'turnsBack': true};
     assert.equal(corridorReason(turnsBack, distance(0), 200, score(0), 100, 'feet'), 'turns back at its via point');
     assert.deepEqual(measured, []);
+});
+
+
+// A slope with four hills. The other corridor's road is held off the ground by its grade limit, so its stricter
+// searches' roads are designed, too - and one of them has no route: its leg to the corridor's point arrives heading for
+// the site's edge, which its leg from the point can't turn from.
+test('options, another corridor whose stricter search has no route', () => {
+    const hills = [[89, 103, 31, 19571], [573, 503, 24, 7422], [382, 507, 49, 19937], [388, 362, 20, 17932]];
+    const plan = planePlan({'size': 61});
+    plan.topography.elevations = elevationGrid(61, 10, (x, y) => 100 + 0.0883 * y + hills.reduce(
+        (sum, [hillX, hillY, height, width]) => sum + height * Math.exp(-((x - hillX) ** 2 + (y - hillY) ** 2) / width), 0
+    ));
+    plan.start = {'x': 165, 'y': 90};
+    plan.end = {'x': 531, 'y': 506};
+    const {result} = run(plan, ['options', 'plan.json']);
+    assert.deepEqual(result.lines, [
+        'Option "New Road": 900 feet long, 181 alignment points, max grade 11.0%, max cut 2.5, max fill 0.5',
+        'Structures: 1 culvert, 2 turnouts',
+        'Cost score: 65.9, design warnings: 0',
+        'NOTE: the road is 49 feet from the site\'s edge at station 275 - the site may be too small for the best route (the site ' +
+            'model\'s "margin")',
+        'No other corridor: "East Corridor" (through 540,188) is in the standard options\' corridor - its middle is an average ' +
+            'of 194 feet from them (a corridor apart is 200 feet or more)',
+        'Option 0: "New Road" - cost score 65.9, design warnings: 0',
+        'Wrote plan.json'
+    ]);
 });
 
 

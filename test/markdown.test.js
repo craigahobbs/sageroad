@@ -111,6 +111,13 @@ test('markdownHtml headings', () => {
     // More than six hash characters, or no space, isn't a heading
     assert.equal(markdownHtml(['####### Seven', '#NoSpace']), '<p>####### Seven\n#NoSpace</p>');
 
+    // A heading's closing "#"s, and the spaces around them and around its text, aren't its text - other "#"s are
+    assert.equal(
+        markdownHtml(['#   C# and F#  ##  ', '## Closed##', '### #', '#### ', `# x${' '.repeat(20000)}y`]),
+        '<h1 id="c-and-f">C# and F#</h1>\n<h2 id="closed">Closed</h2>\n<h3 id=""></h3>\n<h4 id=""></h4>\n' +
+        `<h1 id="x-y">x${' '.repeat(20000)}y</h1>`
+    );
+
     // A paragraph underlined with "=" or "-" is a level one or two heading
     assert.equal(
         markdownHtml(['The *Site*', '===', 'text', '', 'Two', 'lines', ' -- ', 'more', '=', '', '===', '', 'last']),
@@ -158,6 +165,12 @@ test('markdownHtml block quotes', () => {
         markdownHtml(['> quote *one*', '> - item', '>', '>> nested', 'after']),
         '<blockquote><p>quote <em>one</em></p>\n<ul><li><p>item</p></li></ul>\n<blockquote><p>nested</p></blockquote></blockquote>\n' +
         '<p>after</p>'
+    );
+
+    // Block quotes nest eight deep - a deeper quote's lines are text
+    assert.equal(
+        markdownHtml([`${'>'.repeat(8)} eight`, `${'>'.repeat(10)} ten`, '>'.repeat(30000)]),
+        `${'<blockquote>'.repeat(8)}<p>eight</p>\n<p>&gt;&gt; ten</p>\n<p>${'&gt;'.repeat(29992)}</p>${'</blockquote>'.repeat(8)}`
     );
 });
 
@@ -220,6 +233,15 @@ test('inlineHtml emphasis', () => {
 
     // Delimiters followed by a space, and unmatched delimiters, are text
     assert.equal(inlineHtml('* not * _ no_ ** x'), '* not * _ no_ ** x');
+
+    // An underscore within a word isn't emphasis - a file's name, a web address, or a word in emphasis
+    assert.equal(inlineHtml('road_plan_v2 and lot_12_b at https://example.com/a_b_c'),
+        'road_plan_v2 and lot_12_b at https://example.com/a_b_c');
+    assert.equal(inlineHtml('_road_plan_ and __lot_12__, (_c_) \u00e9_d_ and _a_b'),
+        '<em>road_plan</em> and <strong>lot_12</strong>, (<em>c</em>) \u00e9_d_ and _a_b');
+
+    // An asterisk within a word is emphasis
+    assert.equal(inlineHtml('un*frigging*believable'), 'un<em>frigging</em>believable');
 });
 
 

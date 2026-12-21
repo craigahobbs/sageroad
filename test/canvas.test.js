@@ -1,4 +1,4 @@
-import {hitTitle, opCell, opCircle, opPolygon, opPolyline, opRect, opTerrainCell, opText, opsToSvg, paintOps} from '../lib/canvas.js';
+import {hitTitle, opCell, opCircle, opPolygon, opPolyline, opTerrainCell, opText, opsToSvg, paintOps} from '../lib/canvas.js';
 import assert from 'node:assert/strict';
 import {fakeContext} from './appHelpers.js';
 import test from 'node:test';
@@ -48,10 +48,6 @@ test('the drawing operations', () => {
     assert.deepEqual(
         opCircle(5, 6, 4, 'white', 'black', 2, 0.5),
         {'t': 4, 'x': 5, 'y': 6, 'r': 4, 'f': 'white', 's': 'black', 'w': 2, 'o': 0.5}
-    );
-    assert.deepEqual(
-        opRect(1, 2, 30, 40, 4, 'white', 0.75),
-        {'t': 5, 'x': 1, 'y': 2, 'width': 30, 'height': 40, 'rx': 4, 'f': 'white', 'o': 0.75}
     );
 });
 
@@ -146,11 +142,10 @@ test('paintOps paints text', () => {
 });
 
 
-test('paintOps paints circles and rectangles', () => {
+test('paintOps paints circles', () => {
     const calls = paintCalls([
         opCircle(5, 6, 4, 'white', 'black'),
-        opCircle(15, 16, 8, 'red', 'black', 2, 0.5),
-        opRect(1, 2, 30, 40, 4, 'white', 0.75)
+        opCircle(15, 16, 8, 'red', 'black', 2, 0.5)
     ]);
     assert.deepEqual(calls, [
         ...resetCalls,
@@ -161,17 +156,14 @@ test('paintOps paints circles and rectangles', () => {
 
         // A circle with a translucent fill and an outline width
         ['beginPath'], ['arc', 15, 16, 8, 0, 2 * Math.PI], ['globalAlpha', 0.5], ['fillStyle', 'red'], ['fill'], ['globalAlpha', 1],
-        ['lineWidth', 2], ['stroke'],
-
-        // A translucent rounded rectangle - filled only
-        ['beginPath'], ['roundRect', 1, 2, 30, 40, 4], ['globalAlpha', 0.75], ['fillStyle', 'white'], ['fill'], ['globalAlpha', 1]
+        ['lineWidth', 2], ['stroke']
     ]);
 });
 
 
 test('hitTitle', () => {
     // A terrain cell (at an offset of its coordinate array), under a titled road polygon, under an untitled polygon, a
-    // line, a label, a marker, and a panel
+    // line, a label, and a marker
     const cellCoords = [100, 100, 110, 100, 110, 110, 100, 110, 0, 0, 40, 0, 40, 40, 0, 40];
     const ops = [
         opTerrainCell(cellCoords, 8, '#abc', null, null),
@@ -179,8 +171,7 @@ test('hitTitle', () => {
         opPolygon([15, 15, 25, 15, 25, 25, 15, 25], 'gray', 'black', 1),
         opPolyline([0, 20, 60, 20], 'blue', 3),
         opText('Label', 20, 20, 12, 'middle', '#222', false),
-        opCircle(20, 20, 30, 'white', 'black'),
-        opRect(0, 0, 60, 60, 4, 'white', 0.75)
+        opCircle(20, 20, 30, 'white', 'black')
     ];
 
     // The titled polygon - only terrain cells and polygons are hit
@@ -194,7 +185,7 @@ test('hitTitle', () => {
     assert.equal(hitTitle(ops, 5, 5), null);
     assert.equal(hitTitle(ops, 105, 105), null);
 
-    // Only the line, the marker, and the panel - and nothing at all
+    // Only the line and the marker - and nothing at all
     assert.equal(hitTitle(ops, 50, 20), null);
     assert.equal(hitTitle(ops, 200, 200), null);
     assert.equal(hitTitle([], 5, 5), null);
@@ -267,17 +258,10 @@ test('opsToSvg', () => {
         '<circle cx="5" cy="6" r="4" fill="white" fill-opacity="0.5" stroke="black" stroke-width="2"/>'
     );
 
-    // A rectangle
-    assert.equal(
-        opsToSvg([opRect(1, 2, 30, 40, 4, 'white', 0.75)]),
-        '<rect x="1" y="2" width="30" height="40" rx="4" fill="white" fill-opacity="0.75"/>'
-    );
-
     // The operations' elements are in order
     assert.equal(
-        opsToSvg([opRect(1, 2, 30, 40, 4, 'white', 0.75), opCircle(5, 6, 4, 'white', 'black')]),
-        '<rect x="1" y="2" width="30" height="40" rx="4" fill="white" fill-opacity="0.75"/>' +
-            '<circle cx="5" cy="6" r="4" fill="white" stroke="black"/>'
+        opsToSvg([opText('Label', 20, 20, 12, 'middle', '#222', false), opCircle(5, 6, 4, 'white', 'black')]),
+        `${opsToSvg([opText('Label', 20, 20, 12, 'middle', '#222', false)])}<circle cx="5" cy="6" r="4" fill="white" stroke="black"/>`
     );
     assert.equal(opsToSvg([]), '');
 });

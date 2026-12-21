@@ -5,7 +5,7 @@
 //   --plan <plan.json>   also serve the road plan's directory, as "plan/" - the plan and its map image
 //   --open               open the application (and the road plan) in the web browser
 
-import {basename, dirname, extname, join, normalize, sep} from 'node:path';
+import {basename, dirname, extname, join, resolve, sep} from 'node:path';
 import {createReadStream} from 'node:fs';
 import {createServer} from 'node:http';
 import process from 'node:process';
@@ -71,9 +71,10 @@ function main(argv) {
             urlPath = null;
         }
         const isPlan = plan !== null && urlPath !== null && urlPath.startsWith(planUrl);
-        const base = isPlan ? dirname(plan) : directory;
-        const path = urlPath !== null ? normalize(join(base, isPlan ? urlPath.slice(planUrl.length) : urlPath)) : null;
-        const root = normalize(base + sep);
+        // The directory's absolute path - a relative one's ("." or "..") isn't the start of its files' paths
+        const base = resolve(isPlan ? dirname(plan) : directory);
+        const path = urlPath !== null ? join(base, isPlan ? urlPath.slice(planUrl.length) : urlPath) : null;
+        const root = base.endsWith(sep) ? base : base + sep;
         let file = null;
         if (path !== null && (path + sep).startsWith(root) && (request.method === 'GET' || request.method === 'HEAD')) {
             try {

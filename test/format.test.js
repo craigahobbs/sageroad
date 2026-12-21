@@ -103,6 +103,11 @@ test('number', () => {
     assert.equal(number(-0.01, 1), '0.0');
     assert.equal(number(-0.04, 1), '0.0');
     assert.equal(number(-0.06, 1), '-0.1');
+
+    // A negative half rounds away from zero, as toFixed's does - it has its sign
+    assert.equal(number(-0.05, 1), '-0.1');
+    assert.equal(number(-0.5, 0), '-1');
+    assert.equal(number(-1234.5, 0), '-1,235');
 });
 
 
@@ -151,4 +156,7 @@ test('headerId', () => {
     assert.equal(headerId('It\'s "quoted"'), 'its-quoted');
     assert.equal(headerId('Cost (ft)'), 'cost-ft');
     assert.equal(headerId('--'), '');
+    assert.equal(headerId('\'"'), '');
+    assert.equal(headerId('"A" \' B - \'c\''), 'a-b-c');
+    assert.equal(headerId(`x${' '.repeat(100000)}y `), 'x-y');
 });

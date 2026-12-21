@@ -19,18 +19,17 @@ function structuresFixture(name) {
 }
 
 
-// A level plan with two streams across it, and a road north across them - its topography, design, and alignment. With
-// a row slope function (of the distance north), the ground of a grid row rises to the west - the road's left - at its
-// slope, from the road's ground.
-function levelFixture(args = designArgs(), rowSlopeFn = null) {
+// A level plan with two streams across it (at "streamYs" north), and a road north across them - its topography, design,
+// and alignment. With a row slope function (of the distance north), the ground of a grid row rises to the west - the
+// road's left - at its slope, from the road's ground.
+function levelFixture(args = designArgs(), rowSlopeFn = null, streamYs = [102, 302]) {
     const plan = planePlan({'rise': 0, 'size': 41});
     if (rowSlopeFn !== null) {
         plan.topography.elevations = elevationGrid(41, 10, (x, y) => 100 + rowSlopeFn(y) * (200 - x));
     }
-    plan.topography.features = [
-        {'type': 'stream', 'points': [{'x': 0, 'y': 102}, {'x': 400, 'y': 102}]},
-        {'type': 'stream', 'points': [{'x': 0, 'y': 302}, {'x': 400, 'y': 302}]}
-    ];
+    plan.topography.features = streamYs.map(
+        (streamY) => ({'type': 'stream', 'points': [{'x': 0, 'y': streamY}, {'x': 400, 'y': streamY}]})
+    );
     return {'topo': planTopo(plan), 'design': createDesign(plan, args), ...resamplePolyline([200, 200], [0, 400], 5)};
 }
 
@@ -235,6 +234,30 @@ test('designStructures, bridges', () => {
     ).filter(({type}) => type === 'bridge');
     assert.deepEqual(gully(20), [{'type': 'bridge', 'station': 95, 'endStation': 105, 'name': 'stream bridge'}]);
     assert.deepEqual(gully(21), []);
+});
+
+
+// A fill's bridges don't overlap
+test('designStructures, the bridges of a fill with two stream crossings', () => {
+    const args = designArgs({'bridgeFill': 8});
+    const fillStructures = (streamYs, fillStart, fillEnd) => {
+        const {topo, design, x, y, stations} = levelFixture(args, null, streamYs);
+        const profile = stations.map((stationValue) => 100 + (stationValue >= fillStart && stationValue <= fillEnd ? 12 : 0));
+        return designStructures(topo, design, x, y, stations, profile, stations.map(() => 0), []).filter(({type}) => type !== 'turnout');
+    };
+
+    // Two crossings of one bridge's span - the second has no bridge of its own, and no culvert. The fill's end is a sag.
+    assert.deepEqual(fillStructures([192, 212], 170, 230), [
+        {'type': 'bridge', 'station': 170, 'endStation': 230, 'name': 'stream bridge'},
+        {'type': 'culvert', 'station': 235, 'name': 'Sag cross drain'}
+    ]);
+
+    // Two crossings of a fill that's longer than a bridge's span - the second's bridge ends at the first's
+    assert.deepEqual(fillStructures([102, 202], 0, 300), [
+        {'type': 'bridge', 'station': 0, 'endStation': 145, 'name': 'stream bridge'},
+        {'type': 'bridge', 'station': 150, 'endStation': 295, 'name': 'stream bridge'},
+        {'type': 'culvert', 'station': 305, 'name': 'Sag cross drain'}
+    ]);
 });
 
 
