@@ -35,6 +35,10 @@ USE_JSDOM := 1
 include Makefile.base
 
 
+# The command lines and the tools are covered, too
+COVER_ARGS := $(COVER_ARGS) --test-coverage-include='bin/**' --test-coverage-include='tools/**'
+
+
 # The local web server's port - not the archived Python package's (8080), so the application's service worker isn't
 # that page's
 PORT ?= 8090

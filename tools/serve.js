@@ -39,7 +39,9 @@ const browsers = {'darwin': ['open'], 'win32': ['explorer.exe']};
 const defaultBrowser = ['xdg-open'];
 
 
-function main(argv) {
+// The server's main entry point - "io" is its input and output functions and streams. Returns the exit code - the server
+// runs until the process is stopped.
+export function main(argv, io) {
     // The arguments
     const args = [];
     let plan = null;
@@ -57,11 +59,11 @@ function main(argv) {
     }
     const [directory, port = '8080'] = args;
     if (directory === undefined || args.length > 2 || directory.startsWith('-') || !/^\d+$/.test(port)) {
-        process.stderr.write('usage: node tools/serve.js <directory> [port] [--plan <plan.json>] [--open]\n');
+        io.stderr.write('usage: node tools/serve.js <directory> [port] [--plan <plan.json>] [--open]\n');
         return 1;
     }
 
-    const server = createServer(async (request, response) => {
+    const server = io.createServer(async (request, response) => {
         // The file's path - within the directory (its links to other directories are followed), or within the road
         // plan's directory
         let urlPath;
@@ -104,15 +106,15 @@ function main(argv) {
     server.listen(Number(port), '127.0.0.1', () => {
         // The application's URL - with the road plan to view, if there is one
         const planFile = plan !== null ? encodeURIComponent(basename(plan)).replace(/'/g, '%27') : null;
-        const url = `http://127.0.0.1:${port}/${planFile !== null ? `#var.vFile='plan%2F${planFile}'` : ''}`;
-        process.stdout.write(`Serving "${directory}" at ${url} (Ctrl-C to stop)\n`);
+        const url = `http://127.0.0.1:${server.address().port}/${planFile !== null ? `#var.vFile='plan%2F${planFile}'` : ''}`;
+        io.stdout.write(`Serving "${directory}" at ${url} (Ctrl-C to stop)\n`);
 
         // Open it in the web browser - if the browser's command can't be run, the URL above is opened by hand
         if (open) {
-            const [command, ...commandArgs] = browsers[process.platform] ?? defaultBrowser;
-            const browser = spawn(command, [...commandArgs, url], {'stdio': 'ignore', 'detached': true});
+            const [command, ...commandArgs] = browsers[io.platform] ?? defaultBrowser;
+            const browser = io.spawn(command, [...commandArgs, url], {'stdio': 'ignore', 'detached': true});
             browser.on('error', () => {
-                process.stdout.write(`Could not run "${command}" - open ${url} in your web browser\n`);
+                io.stdout.write(`Could not run "${command}" - open ${url} in your web browser\n`);
             });
             browser.unref();
         }
@@ -121,4 +123,7 @@ function main(argv) {
 }
 
 
-process.exitCode = main(process.argv.slice(2));
+if (import.meta.main) {
+    const {platform, stderr, stdout} = process;
+    process.exitCode = main(process.argv.slice(2), {createServer, platform, spawn, stderr, stdout});
+}

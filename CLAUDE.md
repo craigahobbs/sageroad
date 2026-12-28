@@ -124,8 +124,10 @@ project's own procedure ("Performance work", below) takes precedence here.
   documentation (`doc`). The performance work compares its output against a baseline, so keep it stable
   (`test/expected/` has its expected output for the example plan). `lib/cli.js` isn't part of the web application.
 - New code needs tests (`test/*.test.js`, and `test/plan/*.test.js` for the planning tools) that assert behavior - exact
-  output, not just coverage. The application's tests run in jsdom with the fakes in `test/appHelpers.js`. Coverage
-  includes the tests' helpers - a helper's branch that no test takes is unused code. Coverage ignores and large HTML/SVG
+  output, not just coverage. The application's tests run in jsdom with the fakes in `test/appHelpers.js`. The command
+  lines and the tools (`bin/`, `tools/`) are covered, too: their tests run them (`test/scriptHelpers.js`), with fake
+  USGS services (`test/plan/usgsPreload.js`) and a fake Chrome (`test/chromeHelpers.js`). Coverage includes the tests'
+  helpers - a helper's branch that no test takes is unused code. Coverage ignores and large HTML/SVG
   snapshots aren't used - assert on specific elements and counts, and keep `test/expected/` files small.
 - A 3D drawing is an array of drawing operations (`view3DParts`, `canvas.js`) - the browser paints them on a canvas
   (the explorer and the report's 3D views), and the command line's SVG 3D views are the same operations converted to

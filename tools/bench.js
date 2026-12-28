@@ -9,6 +9,7 @@
 import {mkdtempSync, rmSync} from 'node:fs';
 import {join} from 'node:path';
 import process from 'node:process';
+import {setTimeout as sleep} from 'node:timers/promises';
 import {spawn} from 'node:child_process';
 import {tmpdir} from 'node:os';
 
@@ -17,27 +18,19 @@ const keyCodes = {'ArrowLeft': 37, 'ArrowUp': 38, 'ArrowRight': 39, 'ArrowDown':
 const defaultChrome = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 
 
-// Wait for a number of milliseconds
-function sleep(milliseconds) {
-    return new Promise((resolve) => {
-        setTimeout(resolve, milliseconds);
-    });
-}
-
-
-async function connect(port) {
+async function connect(io, port) {
     for (let ix = 0; ix < 100; ix++) {
         try {
-            const response = await fetch(`http://127.0.0.1:${port}/json/list`);
+            const response = await io.fetch(`http://127.0.0.1:${port}/json/list`);
             const [target] = (await response.json()).filter((item) => item.type === 'page');
-            const socket = new WebSocket(target.webSocketDebuggerUrl);
+            const socket = new io.WebSocket(target.webSocketDebuggerUrl);
             await new Promise((resolve, reject) => {
                 socket.onopen = resolve;
                 socket.onerror = reject;
             });
             return socket;
         } catch {
-            await sleep(100);
+            await io.sleep(100);
         }
     }
     throw new Error('Could not connect to Chrome');
@@ -74,7 +67,8 @@ function client(socket) {
 }
 
 
-async function main(argv) {
+// The benchmark's main entry point - "io" is its input and output functions and streams
+export async function main(argv, io) {
     const [url, condition] = argv;
     const ixRuns = argv.indexOf('--runs');
     const runs = ixRuns !== -1 ? parseInt(argv[ixRuns + 1], 10) : 3;
@@ -85,16 +79,19 @@ async function main(argv) {
     const port = 9300 + Math.floor(Math.random() * 500);
     const userDir = mkdtempSync(join(tmpdir(), 'sageroad-bench-'));
     const timeoutId = setTimeout(() => {
-        process.stderr.write('error: timed out\n');
+        io.stderr.write('error: timed out\n');
         proc.kill();
-        process.exit(1);
+        io.exit(1);
     }, 180000);
-    const proc = spawn(chrome, [
+    const proc = io.spawn(chrome, [
         '--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${userDir}`, `--window-size=${windowSize}`,
         '--no-first-run', '--disable-extensions', 'about:blank'
     ], {'stdio': 'ignore'});
+    const exited = new Promise((resolve) => {
+        proc.once('exit', resolve);
+    });
     try {
-        const socket = await connect(port);
+        const socket = await connect(io, port);
         const [send, messages, waitLoad] = client(socket);
         await send('Page.enable');
         await send('Runtime.enable');
@@ -103,7 +100,7 @@ async function main(argv) {
         const times = [];
         for (let ixRun = 0; ixRun <= runs; ixRun++) {
             await send('Page.navigate', {'url': 'about:blank'});
-            await sleep(200);
+            await io.sleep(200);
             messages.length = 0;
             const loaded = waitLoad();
             await send('Page.navigate', {url});
@@ -123,12 +120,21 @@ async function main(argv) {
             let result = null;
             for (let ixTry = 0; ixTry < 100 && result === null; ixTry++) {
                 const response = await send('Runtime.evaluate', {expression, 'awaitPromise': true, 'returnByValue': true});
+                if (response.result?.exceptionDetails) {
+                    // (the condition's own errors are "not yet" - this is a condition that isn't an expression)
+                    const [description] = response.result.exceptionDetails.exception.description.split('\n');
+                    throw new Error(`Invalid condition "${condition}" - ${description}`);
+                }
                 if (response.result?.result?.type === 'number') {
                     result = response.result.result.value;
                 } else {
-                    await sleep(50);
+                    await io.sleep(50);
                 }
             }
+            if (result === null) {
+                throw new Error(`Could not evaluate the condition "${condition}"`);
+            }
+
             // Time a key press?
             const ixKey = argv.indexOf('--key');
             if (ixKey !== -1) {
@@ -159,15 +165,12 @@ async function main(argv) {
         }
         times.sort((time1, time2) => time1 - time2);
         const median = times[Math.floor(times.length / 2)];
-        process.stdout.write(`median ${median.toFixed(0)} ms (runs: ${times.map((time) => time.toFixed(0)).join(', ')})\n`);
+        io.stdout.write(`median ${median.toFixed(0)} ms (runs: ${times.map((time) => time.toFixed(0)).join(', ')})\n`);
         if (argv.includes('--console')) {
-            process.stdout.write(`${messages.join('\n')}\n`);
+            io.stdout.write(`${messages.join('\n')}\n`);
         }
         socket.close();
     } finally {
-        const exited = new Promise((resolve) => {
-            proc.once('exit', resolve);
-        });
         proc.kill();
         await exited;
         rmSync(userDir, {'recursive': true, 'force': true, 'maxRetries': 10});
@@ -176,4 +179,7 @@ async function main(argv) {
 }
 
 
-await main(process.argv.slice(2));
+if (import.meta.main) {
+    const {exit, stderr, stdout} = process;
+    await main(process.argv.slice(2), {WebSocket, exit, fetch, sleep, spawn, stderr, stdout});
+}

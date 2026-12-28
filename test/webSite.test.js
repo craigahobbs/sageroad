@@ -1,6 +1,8 @@
 import {checkSite, serviceWorkerScript, siteFiles, siteVersion, usgsServices, webSiteMain} from '../lib/webSite.js';
+import {existsSync, readFileSync} from 'node:fs';
+import {runNode, testDirectory} from './scriptHelpers.js';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
 import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 
@@ -201,4 +203,28 @@ test('webSiteMain', () => {
             'code': 1, 'messages': ['usage: node tools/webSite.js <site directory>\n'], 'written': {}
         });
     }
+});
+
+
+test('webSite.js', async (context) => {
+    // The staged site's files are its directory's, and its service worker script is written there
+    const files = siteFixture();
+    const directory = testDirectory(context, files);
+    const scriptPath = join(directory, 'sw.js');
+    const {written} = runStaging(files);
+    const script = written['build/site/sw.js'];
+    const [, version] = script.match(/offlineWorker\(self, "([0-9a-f]+)"/);
+    assert.deepEqual(await runNode(['tools/webSite.js', directory]), {
+        'code': 0, 'stdout': '', 'stderr': `Wrote ${scriptPath} - version ${version}, 14 files\n`
+    });
+    assert.equal(readFileSync(scriptPath, 'utf-8'), script);
+
+    // A site that fails its checks
+    delete files['sw.js'];
+    files['index.html'] = files['index.html'].replace('app.css', 'other.css');
+    const failed = testDirectory(context, files);
+    assert.deepEqual(await runNode(['tools/webSite.js', failed]), {
+        'code': 1, 'stdout': '', 'stderr': 'error: index.html: the link "other.css" isn\'t the site\'s\n'
+    });
+    assert.ok(!existsSync(join(failed, 'sw.js')));
 });
