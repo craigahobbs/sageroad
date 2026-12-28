@@ -1,8 +1,8 @@
 import {FakeIndexedDB, fakeBrowser, fire, flush, startApp} from './appHelpers.js';
+import test, {mock} from 'node:test';
 import {SageRoadApp} from '../lib/app.js';
 import assert from 'node:assert/strict';
 import {fixturePlan} from './fixture.js';
-import test from 'node:test';
 import {titleFileName} from '../lib/homePage.js';
 
 
@@ -764,7 +764,7 @@ test('opening a plan, over a plan that isn\'t saved', async (context) => {
     const {app} = await startToolsApp(browser);
     const confirms = [];
     window.confirm = () => confirms.push(true) && false;
-    window.showOpenFilePicker = () => Promise.reject(new Error('The picker opened'));
+    window.showOpenFilePicker = mock.fn();
     click(browser, 'sageroad-open');
     await dropFiles(browser, [localFile(browser, 'dropped.json', JSON.stringify(siteConfig))]);
     await flushUntil(() => document.querySelector('#sageroad-recent button') !== null);
@@ -772,6 +772,7 @@ test('opening a plan, over a plan that isn\'t saved', async (context) => {
     click(browser, 'sageroad-new');
     await flush();
     assert.equal(confirms.length, 4);
+    assert.equal(window.showOpenFilePicker.mock.callCount(), 0);
     assert.deepEqual(app.loaded, {...loadedConfig, 'saved': false});
     assert.equal(window.location.hash, '');
 
@@ -1181,8 +1182,10 @@ test('the plan config editor, without the planning tools', async (context) => {
     assert.equal(document.querySelector('[data-member="criteria.maxGrade"]').placeholder, 'Default: 12');
     browser.window.location.hash = '#var=';
     await flush();
-    tools.resolve({'siteDefaults': () => ({'margin': 1, 'spacing': 1})});
+    const siteDefaults = mock.fn();
+    tools.resolve({siteDefaults});
     await flush();
+    assert.equal(siteDefaults.mock.callCount(), 0);
     assert.equal(document.getElementById('sageroad-site'), null);
     const failed = loadedBrowser(context, loadedConfig, {'hash': "#var.vEdit='loaded'"});
     const failedApp = new SageRoadApp(failed.window);
@@ -1280,9 +1283,6 @@ test('the home page, left before its recent local plans are listed', async (cont
     browser = fakeBrowser(context, {indexedDB});
     const {document, main, window} = browser;
     const started = startApp(browser);
-    while (main.innerHTML === '') {
-        await Promise.resolve();
-    }
     assert.equal(main.innerHTML, homeHtml());
     window.location.hash = '#var.vDoc=true';
     fire(browser, window, 'hashchange');

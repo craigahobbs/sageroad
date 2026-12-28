@@ -551,7 +551,7 @@ test('routeSearch, streams, rock, and an exclusion area', () => {
     assert.deepEqual([streamCrossings(route.path), streamCrossings(pythonRoute.path)], [2, 2]);
 
     // The route is around the exclusion area
-    assert.ok(route.path.every(([x, y]) => !(x > 70 && x < 90 && y > 30 && y < 60)));
+    assert.ok(route.path.every(([x, y]) => [x > 70, x < 90, y > 30, y < 60].includes(false)));
 
     // The other way, with a wider road
     assert.deepEqual(search(hillPlan(), designArgs({'width': 6}), [180, 185], [20, 20], 1, 1), expected['route-hill-west']);

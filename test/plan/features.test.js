@@ -206,10 +206,9 @@ test('exclusionFeatures, the areas are clipped to the site', () => {
 });
 
 
-// A valley's ground - the valley's bottom is along x = 100, its sides rise 20%, and it falls 1% to the south. There's
-// no ground outside the layout's grid.
+// A valley's ground - the valley's bottom is along x = 100, its sides rise 20%, and it falls 1% to the south
 function valley(x, y) {
-    return x < 0 || y < 0 || x > 340 || y > 264 ? null : 100 + 0.2 * Math.abs(x - 100) + 0.01 * y;
+    return 100 + 0.2 * Math.abs(x - 100) + 0.01 * y;
 }
 
 

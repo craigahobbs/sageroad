@@ -163,7 +163,7 @@ test('fetchBytes', async () => {
     // An image's bytes
     const image = (type, bytes = [1, 2, 3]) => ({
         'ok': true,
-        'headers': {'get': (name) => (name === 'content-type' ? type : null)},
+        'headers': new Map([['content-type', type]]),
         'arrayBuffer': () => Promise.resolve(Uint8Array.from(bytes).buffer)
     });
     const sleeps = [];

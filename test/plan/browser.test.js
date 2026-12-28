@@ -36,8 +36,7 @@ function fakeWindow({mapType = 'image/png'} = {}) {
         'status': 200,
         'headers': {'get': () => mapType},
         'json': () => Promise.resolve(value),
-        'text': () => Promise.resolve(typeof value === 'string' ? value : new TextDecoder().decode(value)),
-        'arrayBuffer': () => Promise.resolve(typeof value === 'string' ? new TextEncoder().encode(value).buffer : value.slice().buffer)
+        'arrayBuffer': () => Promise.resolve(value.slice().buffer)
     });
 
     const window = {

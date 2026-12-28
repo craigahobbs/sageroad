@@ -189,7 +189,7 @@ test('formPastePoint', () => {
     const paste = (member, text) => {
         const event = {
             'target': member !== null ? form.querySelector(`[data-member="${member}"]`) : form,
-            'clipboardData': {'getData': (format) => (format === 'text' ? text : null)},
+            'clipboardData': {'getData': (format) => ({text})[format]},
             'prevented': false,
             'preventDefault': () => {
                 event.prevented = true;
