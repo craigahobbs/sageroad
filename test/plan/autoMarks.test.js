@@ -9,9 +9,15 @@ test('auto, the plan config\'s marks', async () => {
     const base = autoSite();
     const site = autoSite({
         'exclusions': [
-            {'name': 'Barn', 'points': [[300, 60], [380, 60], [380, 120], [300, 120]].map(([x, y]) => siteLatLong(base, x, y))}
+            {
+                'name': 'Barn',
+                'points': [[300, 60], [380, 60], [380, 120], [300, 120]].map(([pointX, pointY]) => siteLatLong(base, pointX, pointY))
+            }
         ],
-        'roads': [{'name': 'Farm track', 'points': [[150, 150], [300, 150], [448.87, 372.07]].map(([x, y]) => siteLatLong(base, x, y))}],
+        'roads': [{
+            'name': 'Farm track',
+            'points': [[150, 150], [300, 150], [448.87, 372.07]].map(([pointX, pointY]) => siteLatLong(base, pointX, pointY))
+        }],
         'passThrough': [
             {'name': 'Oak', ...siteLatLong(base, 200, 320)}, siteLatLong(base, 900, 900), {'name': 'Stall', ...siteLatLong(base, 340, 90)}
         ]
@@ -67,7 +73,7 @@ test('auto, a place to pass through that\'s a dead end', async () => {
     // would go out to it along the road and return, so its option passes it by. The report and the descriptions say so.
     const base = autoSite();
     const site = autoSite({
-        'roads': [{'name': 'Mine Rd', 'points': [[300, 261], [420, 100]].map(([x, y]) => siteLatLong(base, x, y))}],
+        'roads': [{'name': 'Mine Rd', 'points': [[300, 261], [420, 100]].map(([pointX, pointY]) => siteLatLong(base, pointX, pointY))}],
         'passThrough': [{'name': 'Mine', ...siteLatLong(base, 420, 100)}]
     });
     const io = await runAuto(site);
@@ -94,7 +100,10 @@ test('auto, a place to pass through that\'s a dead end', async () => {
     // The option doesn't follow the dead end's road - it's a new road, near the standard option's
     const option = io.plan.options.find(({name}) => name === 'Via Mine');
     assert.deepEqual(option.structures.filter(({type}) => type === 'existingRoad'), []);
-    assert.equal(Math.round(Math.min(...option.alignment.map(({x, y}) => Math.hypot(x - 420, y - 100)))), 138);
+    assert.equal(
+        Math.round(Math.min(...option.alignment.map(({'x': pointX, 'y': pointY}) => Math.hypot(pointX - 420, pointY - 100)))),
+        138
+    );
 });
 
 
@@ -114,8 +123,10 @@ test('auto, places to pass through of one name', async () => {
         'Option 2: "North Corridor" - cost score 85.1, design warnings: 0',
         'Option 3: "Via Gate" - cost score 89.3, design warnings: 0'
     ]);
-    const nearest = (name, x, y) => Math.round(
-        Math.min(...io.plan.options.find((option) => option.name === name).alignment.map((point) => Math.hypot(point.x - x, point.y - y)))
+    const nearest = (name, pointX, pointY) => Math.round(
+        Math.min(...io.plan.options.find((option) => option.name === name).alignment.map((point) => (
+            Math.hypot(point.x - pointX, point.y - pointY)
+        )))
     );
     assert.deepEqual([nearest('Via Gate', 200, 320), nearest('Via Gate (2)', 400, 200)], [2, 2]);
 });
@@ -125,7 +136,7 @@ test('auto, the options\' limit', async () => {
     // The site has an existing road from the start point to the end point, and the plan config's four places to pass
     // through - the plan keeps its four best options
     const base = autoSite();
-    const places = (points) => Object.entries(points).map(([name, [x, y]]) => ({name, ...siteLatLong(base, x, y)}));
+    const places = (points) => Object.entries(points).map(([name, [pointX, pointY]]) => ({name, ...siteLatLong(base, pointX, pointY)}));
     const site = autoSite({
         'criteria': {'maxGrade': 9}, 'passThrough': places({'Oak': [200, 300], 'Elm': [300, 150], 'Ash': [400, 250], 'Fir': [250, 400]})
     });

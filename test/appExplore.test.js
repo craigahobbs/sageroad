@@ -71,16 +71,16 @@ function showCanvas(canvas) {
 
 
 // The explorer's ground point under a page point - the canvas has a 1 pixel border
-function pageGround(app, x, y) {
+function pageGround(app, pointX, pointY) {
     const {explorer} = app.page;
-    return groundPoint(explorer.view, explorer.data.topo, x - 1, y - 1);
+    return groundPoint(explorer.view, explorer.data.topo, pointX - 1, pointY - 1);
 }
 
 
 // Assert that a world point is within a twentieth of a pixel of a page point
-function assertAt(app, point, x, y) {
+function assertAt(app, point, pointX, pointY) {
     const [px, py] = project(app.page.explorer.view, ...point);
-    assert.ok(Math.abs(px - (x - 1)) < 0.05 && Math.abs(py - (y - 1)) < 0.05, `${px},${py} is not ${x - 1},${y - 1}`);
+    assert.ok(Math.abs(px - (pointX - 1)) < 0.05 && Math.abs(py - (pointY - 1)) < 0.05, `${px},${py} is not ${pointX - 1},${pointY - 1}`);
 }
 
 
@@ -462,8 +462,8 @@ test('the 3D explorer page titles', async (context) => {
 
     // The canvas is shown at its size, at the top left of the window, with a 1 pixel border
     canvas.getBoundingClientRect = () => ({'left': 0, 'top': 0, 'width': 976, 'height': 720});
-    const mouseMove = (x, y) => {
-        fire(browser, canvas, 'pointermove', {'pointerId': 1, 'clientX': x + 1, 'clientY': y + 1});
+    const mouseMove = (pointX, pointY) => {
+        fire(browser, canvas, 'pointermove', {'pointerId': 1, 'clientX': pointX + 1, 'clientY': pointY + 1});
         return canvas.title;
     };
 
@@ -539,8 +539,8 @@ test('the 3D explorer page drags', async (context) => {
     const captures = [];
     canvas.setPointerCapture = (pointerId) => captures.push(pointerId);
     clock.runFrame();
-    const pointer = (type, x, y, properties = {}) => fire(browser, canvas, type, {
-        'pointerId': 1, 'button': 0, 'buttons': type === 'pointerup' ? 0 : 1, 'clientX': x, 'clientY': y, ...properties
+    const pointer = (type, pointX, pointY, properties = {}) => fire(browser, canvas, type, {
+        'pointerId': 1, 'button': 0, 'buttons': type === 'pointerup' ? 0 : 1, 'clientX': pointX, 'clientY': pointY, ...properties
     });
 
     // Without a drag, the mouse shows the road's tooltips

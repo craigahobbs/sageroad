@@ -187,10 +187,10 @@ test('unproject', () => {
     const view = projection(topo, {...baseArgs, 'zoom': 2}, 400, 300);
 
     // Unprojecting a projected ground point finds the ground point
-    for (const [x, y] of [[30, 10], [5, 35], [20, 20]]) {
-        const [pxValue, pyValue] = project(view, x, y, elevation(topo, x, y));
+    for (const [pointX, pointY] of [[30, 10], [5, 35], [20, 20]]) {
+        const [pxValue, pyValue] = project(view, pointX, pointY, elevation(topo, pointX, pointY));
         const ground = unproject(view, topo, pxValue, pyValue);
-        assert.deepEqual([Math.round(ground[0] * 1000) / 1000, Math.round(ground[1] * 1000) / 1000], [x, y]);
+        assert.deepEqual([Math.round(ground[0] * 1000) / 1000, Math.round(ground[1] * 1000) / 1000], [pointX, pointY]);
     }
 
     // Pixels off the topography are clamped to it
@@ -215,13 +215,13 @@ test('groundPoint', () => {
         assert.deepEqual(round6(project(view, ...point).slice(0, 2)), [pxValue, pyValue]);
         assert.ok(Math.abs(elevation(topo, point[0], point[1]) - point[2]) < 1e-6);
         const [, , depth] = project(view, ...point);
-        for (const [x, y, z] of Array.from({'length': 200}, (unused, ix) => [
+        for (const [pointX, pointY, pointZ] of Array.from({'length': 200}, (unused, ix) => [
             point[0] - (ix + 1) * view.sinAz * view.cosTilt, point[1] - (ix + 1) * view.cosAz * view.cosTilt,
             point[2] + (ix + 1) * view.sinTilt / view.exaggeration
         ])) {
-            const ground = elevation(topo, x, y);
-            assert.ok(project(view, x, y, z)[2] < depth);
-            assert.ok(ground === null || ground < z);
+            const ground = elevation(topo, pointX, pointY);
+            assert.ok(project(view, pointX, pointY, pointZ)[2] < depth);
+            assert.ok(ground === null || ground < pointZ);
         }
     }
 
@@ -249,7 +249,7 @@ test('finishedRows', () => {
     const planValue = simplePlan();
     planValue.options[0].section.width = 18;
     for (const point of planValue.options[0].alignment) {
-        point.z = 101;
+        Object.assign(point, {'z': 101});
     }
     const {topo, rows} = scene(planValue);
 

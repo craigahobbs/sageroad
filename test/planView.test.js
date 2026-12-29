@@ -375,8 +375,8 @@ test('planView, a narrow road and 3D view outlines', () => {
 test('profileView, a steep meters road', () => {
     // The road climbs 20% from 2 meters below the ground to 6 meters above it
     const planValue = simplePlan();
-    planValue.options[0].alignment[0].z = 100;
-    planValue.options[0].alignment[1].z = 108;
+    Object.assign(planValue.options[0].alignment[0], {'z': 100});
+    Object.assign(planValue.options[0].alignment[1], {'z': 108});
     const {profile, profileElements} = drawings(planValue, 0, 420);
     assert.ok(profile.startsWith(
         '<svg width="420" height="320" viewBox="0 0 420 320" role="img" aria-label="Profile of the Flat road plan option" ' +
@@ -455,7 +455,7 @@ test('profileView, a level road', () => {
 test('profileView, a road with little relief', () => {
     // The road climbs 2.5 meters - the elevation grid's lines are a meter apart, not less, so their labels are whole meters
     const planValue = simplePlan();
-    planValue.options[0].alignment[1].z = 104.5;
+    Object.assign(planValue.options[0].alignment[1], {'z': 104.5});
     const {profileElements} = drawings(planValue, 0, 420);
     assert.deepEqual(texts(profileElements, 'text-anchor', 'end'), ['101', '102', '103', '104', '105']);
     assert.deepEqual(texts(profileElements, 'font-size', '11'), ['Station', 'Elevation (m) — vertical exaggeration 7.8x']);

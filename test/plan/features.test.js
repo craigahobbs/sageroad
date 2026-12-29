@@ -10,21 +10,21 @@ const layout = siteLayout(testSite({'margin': 20, 'spacing': 4}));
 
 
 // Get a plan point's [longitude, latitude]
-function lonLat(x, y) {
-    const [latitude, longitude] = layoutLatLong(layout, x, y);
+function lonLat(pointX, pointY) {
+    const [latitude, longitude] = layoutLatLong(layout, pointX, pointY);
     return [longitude, latitude];
 }
 
 
 // Create a line object of plan points
 function line(name, ...points) {
-    return {...(name !== null ? {name} : {}), 'points': points.map(([x, y]) => lonLat(x, y))};
+    return {...(name !== null ? {name} : {}), 'points': points.map(([pointX, pointY]) => lonLat(pointX, pointY))};
 }
 
 
 // Get line features' names and points
 function featureLines(features) {
-    return features.map(({name = null, points}) => [name, ...points.map(({x, y}) => [x, y])]);
+    return features.map(({name = null, points}) => [name, ...points.map(({'x': pointX, 'y': pointY}) => [pointX, pointY])]);
 }
 
 
@@ -92,8 +92,8 @@ test('lineFeatures, the lines are simplified', () => {
     // A plan in feet - half a meter is 1.6 feet. The point 2 feet from the line between the line's ends is kept - the
     // others are within 1.6 feet of the lines to it.
     const feet = siteLayout(testSite({'units': 'feet', 'margin': 60, 'spacing': 10}));
-    const points = [[100, 100], [150, 101.5], [200, 100], [250, 102], [300, 100]].map(([x, y]) => {
-        const [latitude, longitude] = layoutLatLong(feet, x, y);
+    const points = [[100, 100], [150, 101.5], [200, 100], [250, 102], [300, 100]].map(([pointX, pointY]) => {
+        const [latitude, longitude] = layoutLatLong(feet, pointX, pointY);
         return [longitude, latitude];
     });
     assert.deepEqual(featureLines(lineFeatures(feet, 'road', [{points}])), [[null, [100, 100], [250, 102], [300, 100]]]);
@@ -131,8 +131,8 @@ test('exclusionFeatures', () => {
     // The site's exclusion areas - an area without a name is named for its place
     const area = (name, ...points) => ({
         ...(name !== null ? {name} : {}),
-        'points': points.map(([x, y]) => {
-            const [latitude, longitude] = layoutLatLong(layout, x, y);
+        'points': points.map(([pointX, pointY]) => {
+            const [latitude, longitude] = layoutLatLong(layout, pointX, pointY);
             return {latitude, longitude};
         })
     });
@@ -159,8 +159,8 @@ test('siteRoadFeatures', () => {
     // without a name is named for its place.
     const road = (name, ...points) => ({
         ...(name !== null ? {name} : {}),
-        'points': points.map(([x, y]) => {
-            const [latitude, longitude] = layoutLatLong(layout, x, y);
+        'points': points.map(([pointX, pointY]) => {
+            const [latitude, longitude] = layoutLatLong(layout, pointX, pointY);
             return {latitude, longitude};
         })
     });
@@ -179,8 +179,8 @@ test('exclusionFeatures, the areas are clipped to the site', () => {
     // The grid is 340 x 264 meters
     const area = (name, ...points) => ({
         name,
-        'points': points.map(([x, y]) => {
-            const [latitude, longitude] = layoutLatLong(layout, x, y);
+        'points': points.map(([pointX, pointY]) => {
+            const [latitude, longitude] = layoutLatLong(layout, pointX, pointY);
             return {latitude, longitude};
         })
     });
@@ -197,7 +197,9 @@ test('exclusionFeatures, the areas are clipped to the site', () => {
         area('Outside', [400, 100], [500, 100], [500, 200]),
         area('Beside', [340, 100], [500, 50], [500, 150])
     ]}));
-    assert.deepEqual(features.map(({type, name, points}) => [type, name, ...points.map(({x, y}) => [x, y])]), [
+    assert.deepEqual(features.map(({type, name, points}) => [
+        type, name, ...points.map(({'x': pointX, 'y': pointY}) => [pointX, pointY])
+    ]), [
         ['exclusion', 'Corner', [300, 264], [300, 200], [340, 200], [340, 264]],
         ['exclusion', 'All', [0, 264], [0, 0], [340, 0], [340, 264]],
         ['exclusion', 'North', [0, 264], [0, 150], [340, 167], [340, 264]],
@@ -207,14 +209,14 @@ test('exclusionFeatures, the areas are clipped to the site', () => {
 
 
 // A valley's ground - the valley's bottom is along x = 100, its sides rise 20%, and it falls 1% to the south
-function valley(x, y) {
-    return 100 + 0.2 * Math.abs(x - 100) + 0.01 * y;
+function valley(pointX, pointY) {
+    return 100 + 0.2 * Math.abs(pointX - 100) + 0.01 * pointY;
 }
 
 
 // Create a stream feature of plan points
 function stream(name, ...points) {
-    return {'type': 'stream', ...(name !== null ? {name} : {}), 'points': points.map(([x, y]) => ({x, y}))};
+    return {'type': 'stream', ...(name !== null ? {name} : {}), 'points': points.map(([pointX, pointY]) => ({'x': pointX, 'y': pointY}))};
 }
 
 
@@ -242,7 +244,7 @@ test('snapStreams, a stream that is not moved', () => {
     assert.deepEqual(snapStreams(layout, [stream(null, [100, 20], [100, 250])], valley), {
         'streams': [stream(null, [100, 20], [100, 250])], 'median': 0
     });
-    const wide = (x) => 100 + 0.2 * Math.max(0, Math.abs(x - 100) - 10);
+    const wide = (pointX) => 100 + 0.2 * Math.max(0, Math.abs(pointX - 100) - 10);
     assert.deepEqual(snapStreams(layout, [stream(null, [104, 10], [104, 60])], wide).streams, [stream(null, [104, 10], [104, 60])]);
     assert.deepEqual(snapStreams(layout, [stream(null, [114, 10], [114, 60])], wide).streams, [stream(null, [110, 10], [110, 60])]);
 
@@ -257,7 +259,7 @@ test('snapStreams, a stream that is not moved', () => {
     assert.deepEqual(snapStreams(layout, [stream(null, [50, 100], [150, 100])], valley).streams, [stream(null, [50, 100], [150, 100])]);
 
     // A stream at the grid's edge, where the ground falls to it
-    assert.deepEqual(snapStreams(layout, [stream(null, [5, 0], [5, 30])], (x) => (x < 0 ? null : 100 - x)).streams, [
+    assert.deepEqual(snapStreams(layout, [stream(null, [5, 0], [5, 30])], (pointX) => (pointX < 0 ? null : 100 - pointX)).streams, [
         stream(null, [5, 0], [5, 30])
     ]);
 });
@@ -265,19 +267,19 @@ test('snapStreams, a stream that is not moved', () => {
 
 test('snapStreams, the grid\'s edge and a plan in feet', () => {
     // A valley's bottom beyond the grid's edge - the stream is moved to the edge, the lowest ground there is
-    const beyond = (x) => (x > 340 ? null : 100 + 0.2 * Math.abs(x - 350));
+    const beyond = (pointX) => (pointX > 340 ? null : 100 + 0.2 * Math.abs(pointX - 350));
     assert.deepEqual(snapStreams(layout, [stream(null, [330, 10], [330, 60])], beyond), {
         'streams': [stream(null, [340, 10], [340, 60])], 'median': 10
     });
 
     // A stream outside the grid, where there's no ground - it's moved to the valley's bottom, within the grid
-    const inside = (x) => (x < 0 ? null : 100 + 0.2 * Math.abs(x - 8));
+    const inside = (pointX) => (pointX < 0 ? null : 100 + 0.2 * Math.abs(pointX - 8));
     assert.deepEqual(snapStreams(layout, [stream(null, [-6, 10], [-6, 60])], inside), {
         'streams': [stream(null, [8, 10], [8, 60])], 'median': 14
     });
 
     // A valley whose bottom leaves the grid - its bottom is to the west of the grid for its southern half
-    const west = (x, y) => (x < 0 ? null : 100 + 0.2 * Math.abs(x - (y < 100 ? -20 : 20)));
+    const west = (pointX, pointY) => (pointX < 0 ? null : 100 + 0.2 * Math.abs(pointX - (pointY < 100 ? -20 : 20)));
     assert.deepEqual(snapStreams(layout, [stream(null, [10, 200], [10, 20])], west).streams, [
         stream(null, [20, 200], [20, 113.9], [15, 106.1], [5, 98.3], [0, 90.4], [0, 20])
     ]);
@@ -285,7 +287,7 @@ test('snapStreams, the grid\'s edge and a plan in feet', () => {
     // A plan in feet - 30 meters is 98 feet: a stream 90 feet from its valley's bottom is moved, and one 110 feet from
     // it isn't
     const feet = siteLayout(testSite({'units': 'feet', 'margin': 60, 'spacing': 10}));
-    const valleyFeet = (x) => 100 + 0.2 * Math.abs(x - 100);
+    const valleyFeet = (pointX) => 100 + 0.2 * Math.abs(pointX - 100);
     assert.deepEqual(snapStreams(feet, [stream(null, [190, 100], [190, 400]), stream(null, [210, 100], [210, 400])], valleyFeet), {
         'streams': [stream(null, [100, 100], [100, 400]), stream(null, [210, 100], [210, 400])], 'median': 90
     });

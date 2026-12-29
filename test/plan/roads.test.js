@@ -52,7 +52,7 @@ test('nearestLine', () => {
 
     // The nearest road of all of them - the road without a name's name is null - with its line, and the nearest point's
     // position along it
-    const mill = (distance, x, y, position) => ({'name': 'Mill Rd', distance, x, y, 'line': 0, position});
+    const mill = (distance, pointX, pointY, position) => ({'name': 'Mill Rd', distance, 'x': pointX, 'y': pointY, 'line': 0, position});
     assert.deepEqual(nearestLine(index, 150, 130), mill(30, 150, 100, 0.75));
     assert.deepEqual(nearestLine(index, 460, 80), {'name': null, 'distance': 50, 'x': 500, 'y': 50, 'line': 1, 'position': 1});
 

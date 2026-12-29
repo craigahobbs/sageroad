@@ -123,7 +123,10 @@ test('groundElevation and groundGradient', () => {
     // A hill - within, at the edges of, and outside the grid
     const hill = planTopo(hillPlan());
     assert.deepEqual(
-        expected.topo.map(({x, y}) => ({x, y, 'z': groundElevation(hill, x, y), 'gradient': groundGradient(hill, x, y)})),
+        expected.topo.map(({'x': pointX, 'y': pointY}) => ({
+            'x': pointX, 'y': pointY, 'z': groundElevation(hill, pointX, pointY),
+            'gradient': groundGradient(hill, pointX, pointY)
+        })),
         expected.topo
     );
     assert.deepEqual(groundGradient(hill, 250, -30), [0, 0]);

@@ -58,7 +58,7 @@ test('costTable, overhaul', () => {
     // The new road starts 5 ft below the ground - its surplus cut is hauled along the new road
     const feetPlan = planExistingRoad();
     feetPlan.costRates = {'freeHaul': 0, 'overhaul': 1000};
-    feetPlan.options[0].alignment[0].z = 95;
+    Object.assign(feetPlan.options[0].alignment[0], {'z': 95});
     const feet = analyze(feetPlan);
     assert.equal(feet.analysis.costs[6].quantity.toFixed(2), '7934.72');
 

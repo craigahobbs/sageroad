@@ -19,9 +19,8 @@ $(eval $(call WGET, https://craigahobbs.github.io/javascript-build/jsdoc.json))
 GHPAGES_SRC := build/app/
 
 
-# Lint the command lines and the tools, too. The "id-length" rule is off for the coordinate names "x", "y", and "z" -
-# they're the model's.
-LINT_ARGS := --disable id-length bin/ lib/ test/ tools/
+# Lint the command lines and the tools, too
+LINT_ARGS := bin/ lib/ test/ tools/
 
 
 # The icon's PNGs (make icons) - the icon is a disc, so the favicon's and the manifest's are transparent, and the home

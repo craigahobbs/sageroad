@@ -7,14 +7,14 @@ import test from 'node:test';
 // Design a named alignment's profile - returns the alignment and its profile
 function profileFixture(name) {
     const alignment = alignmentFixture(...alignments[name]);
-    const {topo, design, x, y, stations, existing} = alignment;
-    return {alignment, 'designed': designProfile(topo, design, x, y, stations, existing)};
+    const {topo, design, 'x': xs, 'y': ys, stations, existing} = alignment;
+    return {alignment, 'designed': designProfile(topo, design, xs, ys, stations, existing)};
 }
 
 
 // Compute a profile's grades
 function grades(profile, interval) {
-    return Array.from(profile.slice(1), (z, ix) => Math.abs(z - profile[ix]) / interval);
+    return Array.from(profile.slice(1), (pointZ, ix) => Math.abs(pointZ - profile[ix]) / interval);
 }
 
 
@@ -40,9 +40,9 @@ test('designProfile, the cross sections that are kept', () => {
     // A design keeps its stations' cross sections, to cost them once for every balance price - a design that's too
     // large to keep them computes them each time, and its profile is the same
     for (const name of Object.keys(alignments)) {
-        const {topo, design, x, y, stations, existing} = alignmentFixture(...alignments[name]);
-        const kept = designProfile(topo, design, x, y, stations, existing);
-        const computed = designProfile(topo, design, x, y, stations, existing, null, 0);
+        const {topo, design, 'x': xs, 'y': ys, stations, existing} = alignmentFixture(...alignments[name]);
+        const kept = designProfile(topo, design, xs, ys, stations, existing);
+        const computed = designProfile(topo, design, xs, ys, stations, existing, null, 0);
         assert.deepEqual(plain(computed), plain(kept), name);
     }
 });
@@ -66,8 +66,8 @@ test('designProfile, the depth limit', () => {
     // feet, or without a limit. A road straight up a plane climbs 11 feet in 100 at the design grade - so at its end
     // it's the plane's rise less 11 feet below the ground.
     for (const [rise, endDepth] of [[0.3, 19], [0.7, 59], [0.75, 64], [2.5, 239], [2.6, 249], [8, 789]]) {
-        const {topo, design, x, y, stations} = alignmentFixture(planePlan({rise}), designArgs(), [[50, 0], [50, 100]], 5);
-        const {profile, ground} = designProfile(topo, design, x, y, stations, null);
+        const {topo, design, 'x': xs, 'y': ys, stations} = alignmentFixture(planePlan({rise}), designArgs(), [[50, 0], [50, 100]], 5);
+        const {profile, ground} = designProfile(topo, design, xs, ys, stations, null);
         assert.ok(Math.max(...grades(profile, 5)) <= design.grade + 1e-9, `${rise}`);
         assert.ok(Math.abs(profile[0] - ground[0]) <= 1, `${rise}`);
         assert.ok(Math.abs(ground[20] - profile[20] - endDepth) < 0.1, `${rise}: ${ground[20] - profile[20]}`);
@@ -115,10 +115,10 @@ test('designProfile, an existing road', () => {
     }
 
     // A profile that's within the depth limit is the same, whether or not a deep profile is designed
-    const {topo, design, x, y, stations, existing} = profileFixture('profile-hill').alignment;
-    const shallow = designProfile(topo, design, x, y, stations, existing, null, undefined, false);
+    const {topo, design, 'x': xs, 'y': ys, stations, existing} = profileFixture('profile-hill').alignment;
+    const shallow = designProfile(topo, design, xs, ys, stations, existing, null, undefined, false);
     assert.equal(shallow.deep, false);
-    assert.deepEqual(shallow, designProfile(topo, design, x, y, stations, existing));
+    assert.deepEqual(shallow, designProfile(topo, design, xs, ys, stations, existing));
 });
 
 
@@ -128,11 +128,11 @@ test('designProfile, an existing road has no earthwork', () => {
     // depend on the existing road's length.
     const newDepths = (size) => {
         const far = (size - 1) * 10;
-        const {topo, design, x, y, stations, existing} = alignmentFixture(
+        const {topo, design, 'x': xs, 'y': ys, stations, existing} = alignmentFixture(
             planePlan({'rise': 0.4, size}), designArgs(), [[0, 100], [far - 150, 100], [far - 10, 130]], 5, [[0, far - 160]]
         );
-        const {profile, ground} = designProfile(topo, design, x, y, stations, existing);
-        const depths = Array.from(ground, (z, ix) => z - profile[ix]).filter((depth, ix) => !existing[ix]);
+        const {profile, ground} = designProfile(topo, design, xs, ys, stations, existing);
+        const depths = Array.from(ground, (pointZ, ix) => pointZ - profile[ix]).filter((depth, ix) => !existing[ix]);
         return [existing.reduce((sum, mask) => sum + mask, 0), Math.max(...depths), -Math.min(...depths)].map(
             (value) => Math.round(value * 100) / 100
         );
@@ -146,8 +146,8 @@ test('designProfile, a new section between existing roads', () => {
     // The road's ends are existing roads - the new section between them has vertical curves of its own, so it meets
     // the existing roads' ground within the grade limit
     const alignment = alignmentFixture(valleyPlan(), designArgs(), [[60, 100], [200, 180], [340, 300]], 10, [[0, 60], [250, 400]]);
-    const {topo, design, x, y, stations, existing} = alignment;
-    const {profile, ground} = designProfile(topo, design, x, y, stations, existing);
+    const {topo, design, 'x': xs, 'y': ys, stations, existing} = alignment;
+    const {profile, ground} = designProfile(topo, design, xs, ys, stations, existing);
     assert.equal(plain(existing).join(''), '111111100000000000000000001111111111');
     assert.deepEqual(plain(profile.slice(0, 7)), plain(ground.slice(0, 7)));
     assert.deepEqual(plain(profile.slice(26)), plain(ground.slice(26)));
@@ -157,7 +157,7 @@ test('designProfile, a new section between existing roads', () => {
     assert.ok(newGrades[0] > 0.1 && newGrades[19] > 0.1);
 
     // The section's elevations aren't its ground's - it's a designed profile
-    assert.ok(profile.slice(7, 26).some((z, ix) => Math.abs(z - ground[7 + ix]) > 1));
+    assert.ok(profile.slice(7, 26).some((pointZ, ix) => Math.abs(pointZ - ground[7 + ix]) > 1));
 });
 
 
@@ -195,12 +195,12 @@ test('designProfile, an existing road that\'s rebuilt', () => {
 
     // Its vertical curves are a new road's - the moving average is the whole profile's, so a new section's curves are the
     // existing roads', too, where they meet (the upgraded road's profile is the ground's, up to the new section)
-    const {topo, design, x, y, stations, existing} = alignmentFixture(
+    const {topo, design, 'x': xs, 'y': ys, stations, existing} = alignmentFixture(
         valleyPlan(), designArgs(), [[60, 100], [200, 180], [340, 300]], 10, [[0, 60], [250, 400]]
     );
-    const upgraded = designProfile(topo, design, x, y, stations, existing);
-    const valley = designProfile(topo, design, x, y, stations, existing, Float64Array.from(upgraded.ground));
-    const above = (designed) => Array.from(designed.profile, (z, ix) => Math.round((z - designed.ground[ix]) * 1000) / 1000 + 0);
+    const upgraded = designProfile(topo, design, xs, ys, stations, existing);
+    const valley = designProfile(topo, design, xs, ys, stations, existing, Float64Array.from(upgraded.ground));
+    const above = (designed) => Array.from(designed.profile, (pointZ, ix) => Math.round((pointZ - designed.ground[ix]) * 1000) / 1000 + 0);
     assert.deepEqual(above(upgraded).slice(0, 8), [0, 0, 0, 0, 0, 0, 0, 4.767]);
     assert.deepEqual(above(valley).slice(0, 8), [0, 0, 0.433, 1.299, 2.599, 4.332, 6.499, 9.099]);
     assert.deepEqual(above(upgraded).slice(26), new Array(10).fill(0));

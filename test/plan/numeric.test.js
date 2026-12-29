@@ -39,7 +39,7 @@ test('fma', () => {
 
 
 test('hypot', () => {
-    assert.deepEqual(numeric.hypot.map(([x, y]) => [x, y, hypot(x, y)]), numeric.hypot);
+    assert.deepEqual(numeric.hypot.map(([pointX, pointY]) => [pointX, pointY, hypot(pointX, pointY)]), numeric.hypot);
     assert.equal(hypot(3, 4), 5);
     assert.equal(hypot(4, -3), 5);
 
@@ -66,7 +66,7 @@ test('pairwiseSum', () => {
 
 test('interp', () => {
     const {xp, fp, xs, out} = numeric.interp;
-    assert.deepEqual(xs.map((x) => interp(x, xp, fp)), out);
+    assert.deepEqual(xs.map((pointX) => interp(pointX, xp, fp)), out);
 
     // At a point, at the last of equal points, between points, and beyond the last point
     assert.equal(interp(0, xp, fp), 1);

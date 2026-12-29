@@ -206,7 +206,10 @@ test('auto, the standard option that isn\'t a road', async () => {
 test('auto, failures', async () => {
     // There's no route - the end point is in an exclusion area - and the site isn't enlarged
     const base = autoSite();
-    const yard = {'name': 'Yard', 'points': [[400, 320], [500, 320], [500, 420], [400, 420]].map(([x, y]) => siteLatLong(base, x, y))};
+    const yard = {
+        'name': 'Yard',
+        'points': [[400, 320], [500, 320], [500, 420], [400, 420]].map(([pointX, pointY]) => siteLatLong(base, pointX, pointY))
+    };
     const blocked = await runAuto(autoSite({'exclusions': [yard]}));
     assert.equal(blocked.code, 1);
     assert.deepEqual(blocked.output.join('').split('\n').slice(-2), [

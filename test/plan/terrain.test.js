@@ -274,7 +274,7 @@ test('gridSurvey, a model without elevations', async () => {
     const [east, north] = gridUtm(layout, 13, 40, 30);
     const pixelX = Math.round(east - (siteEast - 1000));
     const pixelY = Math.round(siteNorth + 1000 - north);
-    const holes = (x, y) => x >= pixelX - 20 && x < pixelX + 20 && y >= pixelY - 10 && y < pixelY + 10;
+    const holes = (pointX, pointY) => pointX >= pixelX - 20 && pointX < pixelX + 20 && pointY >= pixelY - 10 && pointY < pixelY + 10;
     const elevations = emptyGrid(layout);
     const count = gridSurvey(layout, [await imageTile(testImage({holes}))], elevations);
     const empty = [];
@@ -452,8 +452,10 @@ test('readTile, a large window and failed reads', async () => {
     const tile = await readTile(io, 'cache', model, layout);
     assert.deepEqual([tile.window, tile.data.length], [[0, 0, 2400, 2400], 2400 * 2400]);
     assert.deepEqual(image.reads, [[0, 0, 2400, 1666], [0, 1666, 2400, 2400]]);
-    for (const [x, y] of [[0, 0], [2399, 1665], [0, 1666], [1200, 1667], [2399, 2399]]) {
-        assert.ok(Math.abs(tile.data[y * 2400 + x] - plane(siteEast - 1200 + x + 0.5, siteNorth + 1200 - y - 0.5)) < 0.001);
+    for (const [pointX, pointY] of [[0, 0], [2399, 1665], [0, 1666], [1200, 1667], [2399, 2399]]) {
+        assert.ok(Math.abs(
+            tile.data[pointY * 2400 + pointX] - plane(siteEast - 1200 + pointX + 0.5, siteNorth + 1200 - pointY - 0.5)
+        ) < 0.001);
     }
     assert.deepEqual(io.sleeps, []);
 
@@ -513,7 +515,7 @@ test('siteTerrain', async () => {
     const [east] = gridUtm(layout, 13, 40, 30);
     const split = Math.round(east - (siteEast - 1000));
     const images = {
-        'new1': testImage({'holes': (x) => x < split, 'elevation': (zoneEast, zoneNorth) => plane(zoneEast, zoneNorth) + 10}),
+        'new1': testImage({'holes': (pointX) => pointX < split, 'elevation': (zoneEast, zoneNorth) => plane(zoneEast, zoneNorth) + 10}),
         'new2': testImage({'holes': () => true}),
         'far': testImage({'east': siteEast + 5000}),
         'old': testImage()
@@ -552,7 +554,9 @@ test('siteTerrain', async () => {
     // A survey alone - a few points without an elevation are filled from the points around them
     const [, north] = gridUtm(layout, 13, 40, 30);
     const pixelY = Math.round(siteNorth + 1000 - north);
-    images.holes = testImage({'holes': (x, y) => x >= split - 4 && x < split + 4 && y >= pixelY - 4 && y < pixelY + 4});
+    images.holes = testImage({
+        'holes': (pointX, pointY) => pointX >= split - 4 && pointX < split + 4 && pointY >= pixelY - 4 && pointY < pixelY + 4
+    });
     const alone = await siteTerrain(layout, [{'name': 'Holes', 'survey': 'CO_Holes_2020', 'date': '', 'url': 'holes'}], readModel);
     assert.deepEqual([alone.surveys, alone.filled], [[{'name': 'CO_Holes_2020', 'date': '', 'url': 'holes'}], 1]);
     assert.ok(Math.abs(alone.elevations[30 * 86 + 40] - plane(...gridUtm(layout, 13, 40, 30))) < 0.01);
@@ -577,16 +581,16 @@ test('siteTerrain, a site without elevations', async () => {
         {'message': 'The USGS 1 meter elevation models have no elevations for 100% of the site'}
     );
     await assert.rejects(
-        siteTerrain(layout, [model({'holes': (x) => x < 1000})], readModel),
+        siteTerrain(layout, [model({'holes': (pointX) => pointX < 1000})], readModel),
         {'message': 'The USGS 1 meter elevation models have no elevations for 50% of the site'}
     );
 
     // More than 1% of the site without elevations is too much to fill
     await assert.rejects(
-        siteTerrain(layout, [model({'holes': (x, y) => x < 880 && y < 1000})], readModel),
+        siteTerrain(layout, [model({'holes': (pointX, pointY) => pointX < 880 && pointY < 1000})], readModel),
         {'message': 'The USGS 1 meter elevation models have no elevations for 8% of the site'}
     );
-    const few = await siteTerrain(layout, [model({'holes': (x, y) => x < 836 && y < 900})], readModel);
+    const few = await siteTerrain(layout, [model({'holes': (pointX, pointY) => pointX < 836 && pointY < 900})], readModel);
     assert.equal(few.filled, 20);
 });
 

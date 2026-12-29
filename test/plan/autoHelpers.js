@@ -20,8 +20,8 @@ export function autoSite(members = {}) {
 // Get a test site's road - a GeoJSON line of the plan's points
 export function siteRoad(site, name, points) {
     const layout = siteLayout(site);
-    return testLine({name}, points.map(([x, y]) => {
-        const [latitude, longitude] = layoutLatLong(layout, x, y);
+    return testLine({name}, points.map(([pointX, pointY]) => {
+        const [latitude, longitude] = layoutLatLong(layout, pointX, pointY);
         return [longitude, latitude];
     }));
 }
@@ -29,8 +29,8 @@ export function siteRoad(site, name, points) {
 
 // Get a test site's latitude and longitude of a plan point (rounded to ten-millionths of a degree, as the marks that
 // are drawn on a plan's map are)
-export function siteLatLong(site, x, y) {
-    const [latitude, longitude] = layoutLatLong(siteLayout(site), x, y);
+export function siteLatLong(site, pointX, pointY) {
+    const [latitude, longitude] = layoutLatLong(siteLayout(site), pointX, pointY);
     return {'latitude': Math.round(latitude * 1e7) / 1e7, 'longitude': Math.round(longitude * 1e7) / 1e7};
 }
 

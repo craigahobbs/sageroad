@@ -12,10 +12,10 @@ import test from 'node:test';
 // existing road has no profile - its structures are of the Python planning tools' profile, which broke grade there.
 function structuresFixture(name) {
     const [, , , , existingRoads = []] = alignments[name];
-    const {topo, design, x, y, stations, existing} = alignmentFixture(...alignments[name]);
-    const designed = designProfile(topo, design, x, y, stations, existing);
+    const {topo, design, 'x': xs, 'y': ys, stations, existing} = alignmentFixture(...alignments[name]);
+    const designed = designProfile(topo, design, xs, ys, stations, existing);
     const {profile, sideSlope} = designed.profile !== null ? designed : expected[name];
-    return designStructures(topo, design, x, y, stations, profile, sideSlope, existingRoads);
+    return designStructures(topo, design, xs, ys, stations, profile, sideSlope, existingRoads);
 }
 
 
@@ -25,7 +25,7 @@ function structuresFixture(name) {
 function levelFixture(args = designArgs(), rowSlopeFn = null, streamYs = [102, 302]) {
     const plan = planePlan({'rise': 0, 'size': 41});
     if (rowSlopeFn !== null) {
-        plan.topography.elevations = elevationGrid(41, 10, (x, y) => 100 + rowSlopeFn(y) * (200 - x));
+        plan.topography.elevations = elevationGrid(41, 10, (pointX, pointY) => 100 + rowSlopeFn(pointY) * (200 - pointX));
     }
     plan.topography.features = streamYs.map(
         (streamY) => ({'type': 'stream', 'points': [{'x': 0, 'y': streamY}, {'x': 400, 'y': streamY}]})
@@ -38,9 +38,9 @@ function levelFixture(args = designArgs(), rowSlopeFn = null, streamYs = [102, 3
 // function, and the ground's row slope function (levelFixture) - "name" is the name of the Python planning tools'
 // result for them, which the structures match
 function levelStructures(name, {depths = {}, sideSlopeFn = () => 0, rowSlopeFn = null, existingRoads = [], args = designArgs()} = {}) {
-    const {topo, design, x, y, stations} = levelFixture(args, rowSlopeFn);
+    const {topo, design, 'x': xs, 'y': ys, stations} = levelFixture(args, rowSlopeFn);
     const profile = stations.map((stationValue, ix) => 100 - (depths[ix] ?? 0));
-    const structures = designStructures(topo, design, x, y, stations, profile, stations.map(sideSlopeFn), existingRoads);
+    const structures = designStructures(topo, design, xs, ys, stations, profile, stations.map(sideSlopeFn), existingRoads);
     assert.deepEqual(plain(structures), expected['structures-cases'][name], name);
     return structures;
 }
@@ -90,8 +90,8 @@ test('designStructures, the Python planning tools\' structures', () => {
 test('designStructures, culverts and turnouts', () => {
     // A stream crossing has a culvert, and a single-lane road has turnouts - none are within an existing road, which
     // is a structure itself
-    const {topo, design, x, y, stations} = levelFixture();
-    const structures = designStructures(topo, design, x, y, stations, stations.map(() => 100), stations.map(() => 0), [[200, 400]]);
+    const {topo, design, 'x': xs, 'y': ys, stations} = levelFixture();
+    const structures = designStructures(topo, design, xs, ys, stations, stations.map(() => 100), stations.map(() => 0), [[200, 400]]);
     assert.deepEqual(plain(structures), expected['structures-level']);
     assert.deepEqual(structures, [
         {'type': 'culvert', 'station': 102, 'diameter': 3, 'name': 'stream culvert'},
@@ -102,13 +102,13 @@ test('designStructures, culverts and turnouts', () => {
     // road's end, and there's no culvert where it crosses the stream beyond it
     const level = stations.map(() => 100);
     const flat = stations.map(() => 0);
-    assert.deepEqual(designStructures(topo, design, x, y, stations, level, flat, [[200, 400]], 300), [
+    assert.deepEqual(designStructures(topo, design, xs, ys, stations, level, flat, [[200, 400]], 300), [
         {'type': 'culvert', 'station': 102, 'diameter': 3, 'name': 'stream culvert'},
         {'type': 'existingRoad', 'station': 200, 'endStation': 300, 'name': 'Existing road'}
     ]);
 
     // A new road's culvert beyond the road's end is at its end
-    assert.deepEqual(designStructures(topo, design, x, y, stations, level, flat, [], 300), [
+    assert.deepEqual(designStructures(topo, design, xs, ys, stations, level, flat, [], 300), [
         {'type': 'culvert', 'station': 102, 'diameter': 3, 'name': 'stream culvert'},
         {'type': 'turnout', 'station': 175, 'endStation': 225, 'side': 'right'},
         {'type': 'culvert', 'station': 300, 'diameter': 3, 'name': 'stream culvert'}
@@ -117,7 +117,7 @@ test('designStructures, culverts and turnouts', () => {
     // A rebuilt existing road is new road - its stream crossing has a culvert, and it has turnouts (it's a structure
     // still)
     const rebuild = {...design, 'rebuild': true};
-    assert.deepEqual(designStructures(topo, rebuild, x, y, stations, level, flat, [[200, 400]]), [
+    assert.deepEqual(designStructures(topo, rebuild, xs, ys, stations, level, flat, [[200, 400]]), [
         {'type': 'culvert', 'station': 102, 'diameter': 3, 'name': 'stream culvert'},
         {'type': 'turnout', 'station': 175, 'endStation': 225, 'side': 'right'},
         {'type': 'existingRoad', 'station': 200, 'endStation': 400, 'name': 'Existing road'},
@@ -151,14 +151,14 @@ test('designStructures, culverts and turnouts', () => {
 test('designStructures, a stream crossing at a point', () => {
     // A stream that crosses the road at one of the road's points, at one of its own points, or where two of its lines
     // meet crosses the road once - it has one culvert
-    const {topo, design, x, y, stations} = levelFixture();
+    const {topo, design, 'x': xs, 'y': ys, stations} = levelFixture();
     topo.features = [
         {'type': 'stream', 'name': 'Road Point Creek', 'points': [{'x': 0, 'y': 100}, {'x': 400, 'y': 100}]},
         {'type': 'stream', 'name': 'Stream Point Creek', 'points': [{'x': 0, 'y': 252}, {'x': 200, 'y': 252}, {'x': 400, 'y': 252}]},
         {'type': 'stream', 'name': 'Fork Creek', 'points': [{'x': 0, 'y': 352}, {'x': 200, 'y': 352}]},
         {'type': 'stream', 'name': 'Fork Creek', 'points': [{'x': 200, 'y': 352}, {'x': 400, 'y': 352}]}
     ];
-    const structures = designStructures(topo, design, x, y, stations, stations.map(() => 100), stations.map(() => 0), []);
+    const structures = designStructures(topo, design, xs, ys, stations, stations.map(() => 100), stations.map(() => 0), []);
     assert.deepEqual(structures.filter(({type}) => type === 'culvert'), [
         {'type': 'culvert', 'station': 100, 'diameter': 3, 'name': 'Road Point Creek culvert'},
         {'type': 'culvert', 'station': 252, 'diameter': 3, 'name': 'Stream Point Creek culvert'},
@@ -170,10 +170,10 @@ test('designStructures, a stream crossing at a point', () => {
 test('designStructures, sags', () => {
     // A sag in the profile has a cross drain - at the first of its lowest stations, unless a culvert is near
     const depths = {'30': 1, '31': 2, '32': 3, '33': 3, '34': 2, '35': 1, '50': -2, '51': -2, '52': -2};
-    const {topo, design, x, y, stations} = levelFixture();
+    const {topo, design, 'x': xs, 'y': ys, stations} = levelFixture();
     const profile = stations.map((stationValue, ix) => 100 - (depths[ix] ?? 0));
     const sideSlope = stations.map((stationValue) => (stationValue < 150 ? 0.2 : -0.2));
-    const structures = designStructures(topo, design, x, y, stations, profile, sideSlope, []);
+    const structures = designStructures(topo, design, xs, ys, stations, profile, sideSlope, []);
     assert.deepEqual(plain(structures), expected['structures-sags']);
     assert.deepEqual(structures.filter((structure) => structure.type === 'culvert'), [
         {'type': 'culvert', 'station': 102, 'diameter': 3, 'name': 'stream culvert'},
@@ -228,9 +228,9 @@ test('designStructures, bridges', () => {
     assert.deepEqual(levelStructures('bridge-shallow', {depths, 'args': designArgs({'bridgeFill': 13})})[0].type, 'culvert');
 
     // A fill of one station (a gully) is bridged from the station before it to the station after - a bridge has a span
-    const {topo, design, x, y, stations} = levelFixture(args);
+    const {topo, design, 'x': xs, 'y': ys, stations} = levelFixture(args);
     const gully = (ixGully) => designStructures(
-        topo, design, x, y, stations, stations.map((stationValue, ix) => 100 + (ix === ixGully ? 12 : 0)), stations.map(() => 0), []
+        topo, design, xs, ys, stations, stations.map((stationValue, ix) => 100 + (ix === ixGully ? 12 : 0)), stations.map(() => 0), []
     ).filter(({type}) => type === 'bridge');
     assert.deepEqual(gully(20), [{'type': 'bridge', 'station': 95, 'endStation': 105, 'name': 'stream bridge'}]);
     assert.deepEqual(gully(21), []);
@@ -241,9 +241,9 @@ test('designStructures, bridges', () => {
 test('designStructures, the bridges of a fill with two stream crossings', () => {
     const args = designArgs({'bridgeFill': 8});
     const fillStructures = (streamYs, fillStart, fillEnd) => {
-        const {topo, design, x, y, stations} = levelFixture(args, null, streamYs);
+        const {topo, design, 'x': xs, 'y': ys, stations} = levelFixture(args, null, streamYs);
         const profile = stations.map((stationValue) => 100 + (stationValue >= fillStart && stationValue <= fillEnd ? 12 : 0));
-        return designStructures(topo, design, x, y, stations, profile, stations.map(() => 0), []).filter(({type}) => type !== 'turnout');
+        return designStructures(topo, design, xs, ys, stations, profile, stations.map(() => 0), []).filter(({type}) => type !== 'turnout');
     };
 
     // Two crossings of one bridge's span - the second has no bridge of its own, and no culvert. The fill's end is a sag.

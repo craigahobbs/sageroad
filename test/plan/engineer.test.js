@@ -165,8 +165,11 @@ test('route, via points, streams, rock, and an exclusion area', () => {
     const [option] = plan.options;
     assert.deepEqual(option.description, ['A road', 'Second line']);
     assert.deepEqual(option.section, {'width': 4.3, 'cutSlope': 1, 'fillSlope': 1.5, 'surface': 'gravel'});
-    assert.deepEqual([option.alignment[0], option.alignment.at(-1)].map(({x, y}) => [x, y]), [[20, 20], [180, 185]]);
-    assert.ok(option.alignment.some(({x, y}) => Math.hypot(x - 150, y - 60) < 4));
+    assert.deepEqual(
+        [option.alignment[0], option.alignment.at(-1)].map(({'x': pointX, 'y': pointY}) => [pointX, pointY]),
+        [[20, 20], [180, 185]]
+    );
+    assert.ok(option.alignment.some(({'x': pointX, 'y': pointY}) => Math.hypot(pointX - 150, pointY - 60) < 4));
     assert.equal(alignmentOverlaps(plan, option), null);
     assert.deepEqual([...new Set(option.structures.map(({type}) => type))].sort(), ['bridge', 'culvert', 'turnout']);
     assert.ok('plan' in validatePlan(plan));
@@ -175,10 +178,10 @@ test('route, via points, streams, rock, and an exclusion area', () => {
 
 // Find where an option's road overlaps itself (roadOverlaps) - null if it doesn't
 function alignmentOverlaps(plan, option) {
-    const x = option.alignment.map((point) => point.x);
-    const y = option.alignment.map((point) => point.y);
+    const xs = option.alignment.map((point) => point.x);
+    const ys = option.alignment.map((point) => point.y);
     const {minRadius} = createDesign(plan, designArgs());
-    return roadOverlaps(x, y, polylineStations(x, y), option.section.width, Math.PI * minRadius);
+    return roadOverlaps(xs, ys, polylineStations(xs, ys), option.section.width, Math.PI * minRadius);
 }
 
 
@@ -207,7 +210,7 @@ test('route, a via point that\'s a dead end', () => {
         'Wrote plan.json'
     ]});
     const [option] = plan.options;
-    const ends = ({alignment}) => [alignment[0], alignment.at(-1)].map(({x, y}) => [x, y]);
+    const ends = ({alignment}) => [alignment[0], alignment.at(-1)].map(({'x': pointX, 'y': pointY}) => [pointX, pointY]);
     assert.deepEqual(ends(option), [[100, 400], [1500, 400]]);
     assert.equal(Math.max(...option.alignment.map((point) => point.y)), 611);
     assert.equal(alignmentOverlaps(plan, option), null);
@@ -237,7 +240,7 @@ test('route, a via point that\'s a dead end', () => {
         'NOTE: the via point 800,1200 is a dead end off the road\'s way - the road would go out to it and return, so it passes it ' +
             'by, 448 feet from it (station 795)'
     ]);
-    assert.ok(two.plan.options[0].alignment.some(({x, y}) => Math.hypot(x - 1200, y - 700) < 5));
+    assert.ok(two.plan.options[0].alignment.some(({'x': pointX, 'y': pointY}) => Math.hypot(pointX - 1200, pointY - 700) < 5));
     assert.equal(alignmentOverlaps(two.plan, two.plan.options[0]), null);
 });
 
@@ -296,9 +299,10 @@ test('route, a road that overlaps itself', () => {
     for (let row = 0; row < 13; row++) {
         for (let col = 0; col < 13; col++) {
             if (!open.some(([openCol, openRow]) => openCol === col && openRow === row)) {
-                const [x, y] = [col * 23.5, row * 23.5];
+                const [pointX, pointY] = [col * 23.5, row * 23.5];
                 plan.topography.features.push({'type': 'exclusion', 'points': [
-                    {'x': x - 5, 'y': y - 5}, {'x': x + 5, 'y': y - 5}, {'x': x + 5, 'y': y + 5}, {'x': x - 5, 'y': y + 5}
+                    {'x': pointX - 5, 'y': pointY - 5}, {'x': pointX + 5, 'y': pointY - 5},
+                    {'x': pointX + 5, 'y': pointY + 5}, {'x': pointX - 5, 'y': pointY + 5}
                 ]});
             }
         }
@@ -346,7 +350,7 @@ test('route, a road that its grade limit holds off the ground', () => {
     // at an angle - it's 105 meters longer, within a meter of the ground, and it costs the least, so it's the road.
     const rampPlan = () => {
         const plan = planePlan({'units': 'meters', 'size': 61});
-        plan.topography.elevations = elevationGrid(61, 10, (x) => 100 + 0.14 * Math.max(0, x - 300)).slice(0, 41);
+        plan.topography.elevations = elevationGrid(61, 10, (pointX) => 100 + 0.14 * Math.max(0, pointX - 300)).slice(0, 41);
         plan.start = {'x': 20, 'y': 200};
         plan.end = {'x': 580, 'y': 200};
         return plan;
@@ -360,7 +364,7 @@ test('route, a road that its grade limit holds off the ground', () => {
         'Wrote plan.json'
     ]});
     const [{alignment}] = plan.options;
-    assert.ok(Math.max(...alignment.map(({y}) => Math.abs(y - 200))) > 100);
+    assert.ok(Math.max(...alignment.map(({'y': pointY}) => Math.abs(pointY - 200))) > 100);
 
     // The search with each grade penalty weight has the same road
     for (const weight of ['1', '0.25']) {
@@ -432,10 +436,14 @@ test('route, existing roads', () => {
 
     // The alignment is along the existing road's line (east at y = 47, then north at x = 329), on the ground - around its
     // corner, too, which the route's move across it cuts (the road's corner is the alignment's)
-    const onRoad = option.alignment.filter(({x, y}) => (y === 47 && x >= 141) || (x === 329 && y >= 47));
+    const onRoad = option.alignment.filter(({'x': pointX, 'y': pointY}) => (
+        (pointY === 47 && pointX >= 141) || (pointX === 329 && pointY >= 47)
+    ));
     assert.equal(onRoad.length, 100);
-    assert.equal(option.alignment.filter(({x, y}) => y !== 47 && x !== 329).length, 0);
-    assert.ok(onRoad.every(({x, y, z}) => x < 141 + 50 || Math.abs(z - (100 + 0.05 * y)) < 0.011));
+    assert.equal(option.alignment.filter(({'x': pointX, 'y': pointY}) => pointY !== 47 && pointX !== 329).length, 0);
+    assert.ok(onRoad.every(({'x': pointX, 'y': pointY, 'z': pointZ}) => (
+        pointX < 141 + 50 || Math.abs(pointZ - (100 + 0.05 * pointY)) < 0.011
+    )));
     assert.deepEqual(
         [option.alignment[0], option.alignment.at(-1)],
         [{'x': 47, 'y': 47, 'z': 102.34}, {'x': 329, 'y': 352.5, 'z': 117.62}]
@@ -494,9 +502,9 @@ test('route, existing roads that are rebuilt', () => {
         {'type': 'existingRoad', 'station': 144.1, 'endStation': 548.5, 'name': 'Existing road'},
         {'type': 'turnout', 'station': 249.3, 'endStation': 299.3, 'side': 'left'}
     ]);
-    const x = option.alignment.map((point) => point.x);
-    const y = option.alignment.map((point) => point.y);
-    assert.ok(Math.min(...turnRadius(x, y).slice(2, -2)) >= 50);
+    const xs = option.alignment.map((point) => point.x);
+    const ys = option.alignment.map((point) => point.y);
+    assert.ok(Math.min(...turnRadius(xs, ys).slice(2, -2)) >= 50);
     const north = option.alignment.filter((point) => point.x === 329 && point.y >= 47);
     assert.equal(north.length, 21);
     assert.ok(north.every((point) => Math.abs(point.z - (100 + 0.05 * point.y)) < 0.006));
@@ -755,7 +763,7 @@ test('options, no road within the grade limit', () => {
 
     // Neither is there a road that follows the plan's existing roads, where they don't reach the end point
     const short = corridorPlan();
-    short.topography.features[0].points[1].y = 150;
+    Object.assign(short.topography.features[0].points[1], {'y': 150});
     const shortRun = run(short, ['options', 'plan.json']);
     assert.equal(shortRun.result.code, 1);
     assert.ok(shortRun.result.lines.at(-1).startsWith('error: no road within the 11% grade limit - '));
@@ -784,8 +792,8 @@ test('options, no road within the grade limit', () => {
 function hillCorridorPlan() {
     const plan = planePlan({'size': 61});
     plan.topography.elevations = plan.topography.elevations.map((row, ixRow) => row.map((value, col) => {
-        const [x, y] = [col * 10, (60 - ixRow) * 10];
-        return Math.round((100 + 80 * Math.exp(-((x - 300) ** 2 + (y - 300) ** 2) / 20000) + 0.03 * (600 - x)) * 100) / 100;
+        const [pointX, pointY] = [col * 10, (60 - ixRow) * 10];
+        return Math.round((100 + 80 * Math.exp(-((pointX - 300) ** 2 + (pointY - 300) ** 2) / 20000) + 0.03 * (600 - pointX)) * 100) / 100;
     }));
     plan.start = {'x': 300, 'y': 40};
     plan.end = {'x': 300, 'y': 560};
@@ -881,8 +889,8 @@ test('corridorReason', () => {
 test('options, another corridor whose stricter search has no route', () => {
     const hills = [[89, 103, 31, 19571], [573, 503, 24, 7422], [382, 507, 49, 19937], [388, 362, 20, 17932]];
     const plan = planePlan({'size': 61});
-    plan.topography.elevations = elevationGrid(61, 10, (x, y) => 100 + 0.0883 * y + hills.reduce(
-        (sum, [hillX, hillY, height, width]) => sum + height * Math.exp(-((x - hillX) ** 2 + (y - hillY) ** 2) / width), 0
+    plan.topography.elevations = elevationGrid(61, 10, (pointX, pointY) => 100 + 0.0883 * pointY + hills.reduce(
+        (sum, [hillX, hillY, height, width]) => sum + height * Math.exp(-((pointX - hillX) ** 2 + (pointY - hillY) ** 2) / width), 0
     ));
     plan.start = {'x': 165, 'y': 90};
     plan.end = {'x': 531, 'y': 506};

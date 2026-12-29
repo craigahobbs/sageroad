@@ -17,15 +17,18 @@ placedPlan.topography = {...placedPlan.topography, 'features': [
 
 
 // A plan point's latitude and longitude, as a plan config's mark has them
-function latLong(x, y) {
-    const [latitude, longitude] = planLatLong(placedPlan, x, y);
+function latLong(pointX, pointY) {
+    const [latitude, longitude] = planLatLong(placedPlan, pointX, pointY);
     return {'latitude': Math.round(latitude * 1e7) / 1e7, 'longitude': Math.round(longitude * 1e7) / 1e7};
 }
 
 
 // The plan config - an area to avoid, an existing road, and a place to pass through
-const barn = {'name': 'Barn', 'points': [[100, 100], [160, 100], [160, 150], [100, 150]].map(([x, y]) => latLong(x, y))};
-const track = {'name': 'Track', 'points': [[20, 280], [380, 280]].map(([x, y]) => latLong(x, y))};
+const barn = {
+    'name': 'Barn',
+    'points': [[100, 100], [160, 100], [160, 150], [100, 150]].map(([pointX, pointY]) => latLong(pointX, pointY))
+};
+const track = {'name': 'Track', 'points': [[20, 280], [380, 280]].map(([pointX, pointY]) => latLong(pointX, pointY))};
 const gate = {'name': 'Gate', ...latLong(300, 50)};
 const siteConfig = {
     'title': 'Hill Road',
@@ -65,9 +68,9 @@ async function startMap(context, plan = {...placedPlan, 'site': siteConfig}, ima
 
 // Fire a pointer event at a plan point (or a map point, "[x, y]" pixels in the map) - returns the map point
 function pointer(browser, page, type, planPoint = null, mapPoint = null) {
-    const [x, y] = mapPoint ?? page.toScreen(planPoint);
-    fire(browser, page.svg, type, {'clientX': x + 10, 'clientY': y + 20, 'pointerId': 1, 'button': 0});
-    return [x, y];
+    const [pointX, pointY] = mapPoint ?? page.toScreen(planPoint);
+    fire(browser, page.svg, type, {'clientX': pointX + 10, 'clientY': pointY + 20, 'pointerId': 1, 'button': 0});
+    return [pointX, pointY];
 }
 
 
@@ -175,7 +178,7 @@ test('the map page', async (context) => {
     // Set its corners - their latitudes and longitudes, a line each (as a map copies them, and empty lines aren't
     // corners). Corners that aren't an area's aren't set, and the panel says why.
     const corners = [[100, 100], [160, 100], [170, 170], [130, 180], [100, 150]];
-    const cornerLines = corners.map(([x, y]) => pointLine(latLong(x, y)));
+    const cornerLines = corners.map(([pointX, pointY]) => pointLine(latLong(pointX, pointY)));
     assert.equal(setPoints(browser, `${cornerLines.slice(0, 2).join('\n')}\n`), 'An area has three corners or more.');
     for (const line of ['north, west', '91, -119.15', '46.15, 181']) {
         assert.equal(
@@ -335,7 +338,7 @@ test('the map page', async (context) => {
     const {site} = app.loaded;
     assert.deepEqual([app.loaded.changed, app.loaded.saved], [true, false]);
     assert.deepEqual(site.exclusions.map((area) => area.name), ['Barn', 'Exclusion 2']);
-    assert.deepEqual(site.exclusions[0], {'name': 'Barn', 'points': corners.map(([x, y]) => latLong(x, y))});
+    assert.deepEqual(site.exclusions[0], {'name': 'Barn', 'points': corners.map(([pointX, pointY]) => latLong(pointX, pointY))});
     assert.deepEqual(site.roads, [track, {'name': 'Road 2', 'points': site.roads[1].points}]);
     assert.deepEqual(site.passThrough, [
         {'name': 'North Gate', ...latLong(310, 60)}, {'name': 'Place 2', ...site.passThrough[1]}
@@ -481,7 +484,7 @@ test('the map page, default names and empty marks', async (context) => {
         ...siteConfig,
         'exclusions': [
             {...barn, 'found': {'place': 'Barn', 'model': 'test-model', 'why': 'A block.'}},
-            {'points': [[250, 200], [300, 200], [300, 250]].map(([x, y]) => latLong(x, y))}
+            {'points': [[250, 200], [300, 200], [300, 250]].map(([pointX, pointY]) => latLong(pointX, pointY))}
         ],
         'passThrough': [{...gate, 'found': {'place': 'Gate'}}]
     };

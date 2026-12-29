@@ -165,8 +165,8 @@ project's own procedure ("Performance work", below) takes precedence here.
   update notice. `offline.js` and `webSite.js` aren't the page's modules - `make app` doesn't stage them. SageRoad's old
   address, `viewer/`, is a redirect page (`static/viewer/index.html`) - the archived Python package's 1.1.0 release (its
   PyPI page, its page's notice, and its command line) links to it, so keep it.
-- simple-esm-lint's `id-length` rule is off (`LINT_ARGS` in the makefile) for the coordinate names `x`, `y`, and `z` -
-  other names are two characters or longer.
+- Names are two characters or longer (simple-esm-lint's `id-length` rule). A plan's coordinates are its model's `x`, `y`,
+  and `z` - in the code, a point's are `pointX`, `pointY`, and `pointZ`, and lists of them are `xs`, `ys`, and `zs`.
 
 ## Checking the application visually
 

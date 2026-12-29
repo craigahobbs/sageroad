@@ -167,7 +167,9 @@ test('site, a site in feet', async () => {
     const holeY = Math.round(siteNorth + 1000 - north);
     const undated = {...item, 'publicationDate': undefined};
     const io = await runSite(site, {
-        'images': {[item.downloadURL]: testImage({'holes': (x, y) => Math.abs(x - holeX) < 10 && Math.abs(y - holeY) < 10})},
+        'images': {
+            [item.downloadURL]: testImage({'holes': (pointX, pointY) => Math.abs(pointX - holeX) < 10 && Math.abs(pointY - holeY) < 10})
+        },
         'pages': testPages({'items': [undated]})
     }, 'road.JSON');
     assert.equal(io.code, 0);
@@ -229,12 +231,12 @@ test('site, the features', async () => {
     // The site's streams, roads and trails, and exclusion areas, in the plan's coordinates
     const site = coarseSite();
     const layout = siteLayout(site);
-    const lonLat = (x, y) => {
-        const [latitude, longitude] = layoutLatLong(layout, x, y);
+    const lonLat = (pointX, pointY) => {
+        const [latitude, longitude] = layoutLatLong(layout, pointX, pointY);
         return [longitude, latitude];
     };
-    site.exclusions = [{'points': [[100, 50], [150, 50], [150, 100]].map(([x, y]) => {
-        const [longitude, latitude] = lonLat(x, y);
+    site.exclusions = [{'points': [[100, 50], [150, 50], [150, 100]].map(([pointX, pointY]) => {
+        const [longitude, latitude] = lonLat(pointX, pointY);
         return {latitude, longitude};
     })}];
     const io = await runSite(site, {'pages': testPages({
@@ -351,8 +353,8 @@ test('site, an existing plan', async () => {
     // its design criteria are the site's - it has none.
     const files = {...first.files, 'plans/road.json': JSON.stringify(plan)};
     const widerLayout = siteLayout(coarseSite({'margin': 40}));
-    const barn = [[25, 25], [45, 25], [45, 45]].map(([x, y]) => {
-        const [latitude, longitude] = layoutLatLong(widerLayout, x, y);
+    const barn = [[25, 25], [45, 25], [45, 45]].map(([pointX, pointY]) => {
+        const [latitude, longitude] = layoutLatLong(widerLayout, pointX, pointY);
         return {latitude, longitude};
     });
     const [creekLatitude, creekLongitude] = layoutLatLong(widerLayout, 150, 100);
@@ -424,7 +426,7 @@ test('site, an existing plan', async () => {
 test('site, an existing plan of the same site', async () => {
     // Plan the site, with an exclusion area, then add a feature and an option to the plan
     const layout = siteLayout(coarseSite());
-    const area = (x, y) => [[x, y], [x + 20, y], [x + 20, y + 20]].map(([areaX, areaY]) => {
+    const area = (pointX, pointY) => [[pointX, pointY], [pointX + 20, pointY], [pointX + 20, pointY + 20]].map(([areaX, areaY]) => {
         const [latitude, longitude] = layoutLatLong(layout, areaX, areaY);
         return {latitude, longitude};
     });

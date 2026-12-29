@@ -123,7 +123,10 @@ test('draft, options that aren\'t in cost order', () => {
     plan.options[1].structures.push(
         {'type': 'culvert', 'station': 50, 'diameter': 2.5}, {'type': 'turnout', 'station': 300, 'endStation': 350}
     );
-    plan.options.push({'name': 'Plain', 'section': {'width': 12}, 'alignment': plan.options[1].alignment.map(({x, y}) => ({x, y}))});
+    plan.options.push({
+        'name': 'Plain', 'section': {'width': 12},
+        'alignment': plan.options[1].alignment.map(({'x': pointX, 'y': pointY}) => ({'x': pointX, 'y': pointY}))
+    });
     const lines = draftLines(plan);
 
     // An option that costs the same as the least-cost option, and one with many culverts - its first six are listed
@@ -293,13 +296,13 @@ test('draft, an existing road that\'s rebuilt', () => {
 test('lineRuns', () => {
     // A road's line - the compass directions it runs in, and how far in each
     const runs = (points) => {
-        const x = points.map((point) => point[0]);
-        const y = points.map((point) => point[1]);
+        const xs = points.map((point) => point[0]);
+        const ys = points.map((point) => point[1]);
         const stations = [0];
         for (let ix = 1; ix < points.length; ix++) {
-            stations.push(stations[ix - 1] + Math.hypot(x[ix] - x[ix - 1], y[ix] - y[ix - 1]));
+            stations.push(stations[ix - 1] + Math.hypot(xs[ix] - xs[ix - 1], ys[ix] - ys[ix - 1]));
         }
-        return lineRuns(x, y, stations).map(({direction, length}) => [direction, Math.round(length)]);
+        return lineRuns(xs, ys, stations).map(({direction, length}) => [direction, Math.round(length)]);
     };
     assert.deepEqual(runs([[0, 0], [100, 0]]), [['east', 100]]);
     assert.deepEqual(runs([[0, 0], [0, -240]]), [['south', 240]]);

@@ -45,10 +45,10 @@ function planeAnalysis({slope = 0, depth = 0, width = 10, section = {}, structur
     plan.topography.elevations = plan.topography.elevations.map((row, ixRow) => row.map(() => (
         groundFn !== null ? groundFn(10 * (4 - ixRow)) : 100 + slope * 10 * (4 - ixRow)
     )));
-    const z = 100 + slope * 20 - depth;
+    const pointZ = 100 + slope * 20 - depth;
     const [option] = plan.options;
     option.section = {width, ...section};
-    option.alignment = [{'x': 0, 'y': 20, z}, {'x': 40, 'y': 20, z}];
+    option.alignment = [{'x': 0, 'y': 20, 'z': pointZ}, {'x': 40, 'y': 20, 'z': pointZ}];
     option.structures = structures;
     return analyze(plan);
 }
@@ -103,7 +103,7 @@ test('validatePlan', () => {
         validatePlan(noLength),
         {'error': 'Option "Direct" alignment has no length - its points are all the same point'}
     );
-    noLength.options[0].alignment[2].x = 21;
+    Object.assign(noLength.options[0].alignment[2], {'x': 21});
     assert.ok('plan' in validatePlan(noLength));
 
     // A georeference and elevation sources
@@ -128,7 +128,7 @@ test('validatePlan', () => {
         'Invalid value [[1,2]] (type "object") for member "topography.elevations", expected type "array" [len > 1]');
 
     const numericString = fixturePlan();
-    numericString.start.x = '20';
+    Object.assign(numericString.start, {'x': '20'});
     assert.equal(validatePlan(numericString).plan.start.x, 20);
 });
 
@@ -176,7 +176,7 @@ test('validatePlan, infinite numbers', () => {
     );
 
     const grade = fixturePlan();
-    grade.options[0].alignment[1].z = Infinity;
+    Object.assign(grade.options[0].alignment[1], {'z': Infinity});
     assert.deepEqual(validatePlan(grade), {'error': 'Invalid value for member "options.0.alignment.1.z", expected a finite number'});
 });
 
@@ -347,10 +347,10 @@ test('analyzeOption, point in polygon', () => {
         {'type': 'rock', 'points': [{'x': 0, 'y': 0}, {'x': 10, 'y': 0}, {'x': 10, 'y': 10}, {'x': 0, 'y': 10}]}
     ];
     const rocks = [];
-    for (const [x, y] of [[5, 5], [15, 5], [5, -5]]) {
-        plan.options[0].alignment = [{x, y}, {'x': x + 1, y}];
+    for (const [pointX, pointY] of [[5, 5], [15, 5], [5, -5]]) {
+        plan.options[0].alignment = [{'x': pointX, 'y': pointY}, {'x': pointX + 1, 'y': pointY}];
         const [sample] = analyze(plan).samples;
-        assert.deepEqual([sample.x, sample.y], [x, y]);
+        assert.deepEqual([sample.x, sample.y], [pointX, pointY]);
         rocks.push(sample.rock);
     }
     assert.deepEqual(rocks, [true, false, false]);
@@ -412,7 +412,9 @@ test('unitScale and planRates', () => {
 
 
 test('featureIndexes and pointInPolygons', () => {
-    const square = (type, x) => ({type, 'points': [{x, 'y': 0}, {'x': x + 10, 'y': 0}, {'x': x + 10, 'y': 10}, {x, 'y': 10}]});
+    const square = (type, pointX) => ({
+        type, 'points': [{'x': pointX, 'y': 0}, {'x': pointX + 10, 'y': 0}, {'x': pointX + 10, 'y': 10}, {'x': pointX, 'y': 10}]
+    });
     const topo = {'features': [square('rock', 0), square('exclusion', 40), square('rock', 20), {'type': 'stream', 'points': []}]};
     const rocks = featureIndexes(topo, 'rock');
     const exclusions = featureIndexes(topo, 'exclusion');
@@ -420,7 +422,7 @@ test('featureIndexes and pointInPolygons', () => {
 
     // A point is inside any of a type's polygons
     assert.deepEqual(
-        [5, 15, 25, 45].map((x) => [pointInPolygons(x, 5, rocks), pointInPolygons(x, 5, exclusions)]),
+        [5, 15, 25, 45].map((pointX) => [pointInPolygons(pointX, 5, rocks), pointInPolygons(pointX, 5, exclusions)]),
         [[true, false], [false, false], [true, false], [false, true]]
     );
     assert.equal(pointInPolygons(5, 11, rocks), false);
@@ -596,7 +598,9 @@ test('analyzeOption, repeated alignment point', () => {
         {'x': 20, 'y': 20, 'z': 102, 'station': 0}, {'x': 20, 'y': 20, 'z': 102, 'station': 0}, {'x': 20, 'y': 30, 'z': 103, 'station': 10}
     ]);
     assert.deepEqual(
-        analysis.samples.map(({station, x, y, z, dx, dy}) => [station, x, y, z, dx, dy].map((value) => Math.round(value * 1000) / 1000)),
+        analysis.samples.map(({station, 'x': pointX, 'y': pointY, 'z': pointZ, dx, dy}) => (
+            [station, pointX, pointY, pointZ, dx, dy].map((value) => Math.round(value * 1000) / 1000)
+        )),
         [[0, 20, 20, 102, 1, 0], [3.333, 20, 23.333, 102.333, 0, 1], [6.667, 20, 26.667, 102.667, 0, 1], [10, 20, 30, 103, 0, 1]]
     );
     assert.deepEqual(analysis.grades, [{'station': 0, 'endStation': 10, 'z': 102, 'endZ': 103, 'grade': 10, 'existing': false}]);
@@ -898,7 +902,7 @@ test('analyzeOption, existing road that\'s rebuilt', () => {
     const plan = planExistingRoad();
     plan.criteria = {'existingRoads': 'rebuild'};
     const analysis = analyze(plan);
-    assert.deepEqual(analysis.alignment.map(({station, z}) => [station, z]), [[0, 100], [20, 106], [30, 109], [40, 150]]);
+    assert.deepEqual(analysis.alignment.map(({station, 'z': pointZ}) => [station, pointZ]), [[0, 100], [20, 106], [30, 109], [40, 150]]);
     assert.deepEqual(analysis.samples.map((sample) => sample.existing), new Array(13).fill(false));
     assert.deepEqual(analysis.samples.slice(-3).map((sample) => round(sample.z - sample.ground, 3)), [12.667, 25.333, 38]);
     assert.deepEqual(analysis.grades.map(({grade, existing}) => [grade, existing]), [[30, false], [30, true], [410, true]]);
@@ -935,7 +939,7 @@ test('analyzeOption, existing road that\'s rebuilt', () => {
 test('analyzeOption, existing road to the road\'s end', () => {
     const plan = planExistingRoad();
     const [option] = plan.options;
-    option.alignment[3].x = 39.97;
+    Object.assign(option.alignment[3], {'x': 39.97});
     option.structures[0].endStation = 39.9;
     const analysis = analyze(plan);
     assert.equal(round(analysis.alignment[3].z, 3), 111.991);
@@ -965,7 +969,7 @@ test('analyzeOption, existing road between alignment points', () => {
     }
     plan.options[0].alignment = [{'x': 0, 'y': 20}, {'x': 20, 'y': 20}, {'x': 40, 'y': 20}];
     const analysis = analyze(plan);
-    assert.deepEqual(analysis.alignment.map(({station, z}) => [station, z]), [[0, 100], [20, 106], [40, 112]]);
+    assert.deepEqual(analysis.alignment.map(({station, 'z': pointZ}) => [station, pointZ]), [[0, 100], [20, 106], [40, 112]]);
     assert.deepEqual(
         analysis.samples.map((sample) => [sample.existing, round(sample.ground, 3), round(sample.z, 3), sample.cut, sample.fill]),
         [
@@ -1004,8 +1008,8 @@ test('analyzeOption, existing road curves', () => {
 test('analyzeOption, stream crossings', () => {
     const plan = planSimple();
     const alignment = [];
-    for (let x = 0; x <= 40; x += 2) {
-        alignment.push({x, 'y': 20});
+    for (let pointX = 0; pointX <= 40; pointX += 2) {
+        alignment.push({'x': pointX, 'y': 20});
     }
     plan.options[0].alignment = alignment;
     plan.topography.features = [
@@ -1032,8 +1036,8 @@ test('analyzeOption, stream crossings', () => {
     // A long stream's segments are in chunks, too - an 18-segment stream runs beside the road (its first chunk of 16
     // segments, which no road segment touches), then turns to cross it (its second chunk)
     const streamPoints = [];
-    for (let x = 0; x <= 32; x += 2) {
-        streamPoints.push({x, 'y': 30});
+    for (let pointX = 0; pointX <= 32; pointX += 2) {
+        streamPoints.push({'x': pointX, 'y': 30});
     }
     streamPoints.push({'x': 33, 'y': 25}, {'x': 33, 'y': 15});
     delete plan.options[0].structures;
@@ -1054,10 +1058,10 @@ test('analyzeOption, existing road haul', () => {
         const plan = planExistingRoad();
         plan.costRates = {'freeHaul': 0};
         const [option] = plan.options;
-        option.alignment[0].z = 95;
+        Object.assign(option.alignment[0], {'z': 95});
         if (!hasExisting) {
             option.structures = [];
-            option.alignment[3].z = 112;
+            Object.assign(option.alignment[3], {'z': 112});
         }
         overhauls.push(analyze(plan).costs.find((cost) => cost.name === 'Overhaul').quantity);
     }

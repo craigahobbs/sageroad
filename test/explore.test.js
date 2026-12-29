@@ -32,8 +32,8 @@ function viewState(explorer) {
 
 
 // Project a ground point to the explorer's view - [px, py]
-function groundPixel(explorer, x, y) {
-    return project(explorer.view, x, y, elevation(explorer.data.topo, x, y)).slice(0, 2);
+function groundPixel(explorer, pointX, pointY) {
+    return project(explorer.view, pointX, pointY, elevation(explorer.data.topo, pointX, pointY)).slice(0, 2);
 }
 
 
@@ -302,11 +302,11 @@ test('Explorer.centerAt', () => {
     // Center the view on the ground under a point, and zoom in
     const point = groundPixel(explorer, 280, 200);
     assert.equal(explorer.centerAt(...point, 2), true);
-    const [x, y, z] = viewState(explorer);
-    assert.deepEqual([x, y].map(Math.round), [280, 200]);
-    assert.ok(Math.abs(z - elevation(explorer.data.topo, x, y)) < 0.01);
+    const [pointX, pointY, pointZ] = viewState(explorer);
+    assert.deepEqual([pointX, pointY].map(Math.round), [280, 200]);
+    assert.ok(Math.abs(pointZ - elevation(explorer.data.topo, pointX, pointY)) < 0.01);
     assert.deepEqual(viewState(explorer).slice(3), [30, 35, 2]);
-    assertPixel(groundPixel(explorer, x, y), [400, 300]);
+    assertPixel(groundPixel(explorer, pointX, pointY), [400, 300]);
 
     // Zoom out - not past the whole site
     assert.equal(explorer.centerAt(400, 300, 0.25), true);

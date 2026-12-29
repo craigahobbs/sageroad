@@ -50,11 +50,11 @@ export function testImage({
             image.reads.push(window);
             const [x1, y1, x2, y2] = window;
             const data = new Float32Array((x2 - x1) * (y2 - y1));
-            for (let y = y1; y < y2; y++) {
-                for (let x = x1; x < x2; x++) {
+            for (let pointY = y1; pointY < y2; pointY++) {
+                for (let pointX = x1; pointX < x2; pointX++) {
                     // A pixel's elevation is at its center
-                    data[(y - y1) * (x2 - x1) + (x - x1)] = holes(x, y) ? noData :
-                        elevation(east + (x + 0.5) * resolution, north - (y + 0.5) * resolution);
+                    data[(pointY - y1) * (x2 - x1) + (pointX - x1)] = holes(pointX, pointY) ? noData :
+                        elevation(east + (pointX + 0.5) * resolution, north - (pointY + 0.5) * resolution);
                 }
             }
             return Promise.resolve(data);

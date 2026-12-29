@@ -8,7 +8,10 @@ test('auto, a site that\'s too small', async () => {
     // The standard options are at the site's edge - its margin is enlarged, and the plan is made again. A fence across the
     // site leaves only a strip along its west edge.
     const base = autoSite();
-    const fence = {'name': 'Fence', 'points': [[10, 200], [700, 200], [700, 330], [10, 330]].map(([x, y]) => siteLatLong(base, x, y))};
+    const fence = {
+        'name': 'Fence',
+        'points': [[10, 200], [700, 200], [700, 330], [10, 330]].map(([pointX, pointY]) => siteLatLong(base, pointX, pointY))
+    };
     const io = await runAuto(autoSite({'exclusions': [fence]}), {'status': true});
     assert.equal(io.code, 0);
     assert.deepEqual(io.output.join('').split('\n').filter((line) => /^Grid|^Site:/.test(line)), [

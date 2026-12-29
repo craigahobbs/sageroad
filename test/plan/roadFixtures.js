@@ -58,7 +58,9 @@ export function elevationGrid(size, spacing, elevationFn) {
 // Create a meters plan of a slope with a hill and a draw - with two streams, a rock outcrop, an exclusion area, design
 // criteria, and cost rates
 export function hillPlan() {
-    const hill = (x, y) => 50 + 0.08 * y + 12 * Math.exp(-((x - 110) ** 2 + (y - 90) ** 2) / 1800) - 6 * Math.exp(-((x - 60) ** 2) / 150);
+    const hill = (pointX, pointY) => (
+        50 + 0.08 * pointY + 12 * Math.exp(-((pointX - 110) ** 2 + (pointY - 90) ** 2) / 1800) - 6 * Math.exp(-((pointX - 60) ** 2) / 150)
+    );
     return {
         'title': 'Hill',
         'units': 'meters',
@@ -88,7 +90,7 @@ export function hillPlan() {
 // Create a plan of a steep-sided valley with a stream down it
 export function valleyPlan() {
     const plan = planePlan({'size': 41});
-    plan.topography.elevations = elevationGrid(41, 10, (x, y) => 100 + 0.7 * Math.abs(x - 200) + 0.03 * y);
+    plan.topography.elevations = elevationGrid(41, 10, (pointX, pointY) => 100 + 0.7 * Math.abs(pointX - 200) + 0.03 * pointY);
     plan.topography.features = [{'type': 'stream', 'name': 'Creek', 'points': [{'x': 200, 'y': 0}, {'x': 200, 'y': 400}]}];
     return plan;
 }
@@ -111,7 +113,7 @@ export function blockedPlan() {
 export function roadPlan(roadPoints = [[141, 47], [329, 47], [329, 352.5]]) {
     const plan = planePlan({'rise': 0.05, 'size': 41});
     plan.topography.features = [
-        {'type': 'road', 'name': 'Mill Rd', 'points': roadPoints.map(([x, y]) => ({x, y}))},
+        {'type': 'road', 'name': 'Mill Rd', 'points': roadPoints.map(([pointX, pointY]) => ({'x': pointX, 'y': pointY}))},
         {'type': 'trail', 'name': 'Mill Trail', 'points': [{'x': 47, 'y': 47}, {'x': 329, 'y': 352.5}]}
     ];
     plan.start = {'x': 47, 'y': 47};

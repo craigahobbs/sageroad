@@ -248,8 +248,8 @@ export function fakeBrowser(testContext, {hash = '', search = '', files = {}, st
     window.URL.revokeObjectURL = (url) => {
         revokedURLs.push(url);
     };
-    window.scrollTo = (x, y) => {
-        scrolls.push(['scrollTo', x, y]);
+    window.scrollTo = (pointX, pointY) => {
+        scrolls.push(['scrollTo', pointX, pointY]);
     };
     window.Element.prototype.scrollIntoView = function scrollIntoView() {
         scrolls.push(['scrollIntoView', this.id]);

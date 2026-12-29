@@ -8,14 +8,14 @@ export function fixturePlan(options = null) {
     const spacing = 10;
     const elevations = [];
     for (let row = 0; row < nRows; row++) {
-        const y = (nRows - 1 - row) * spacing;
+        const pointY = (nRows - 1 - row) * spacing;
         const values = [];
         for (let col = 0; col < nCols; col++) {
-            const x = col * spacing;
+            const pointX = col * spacing;
             // A slope rising to the north, a ridge to the east, and a stream valley through the middle
-            const ridge = 20 * Math.exp(-(((x - 300) / 60) ** 2));
-            const valley = 8 * Math.exp(-(((x - 200) / 25) ** 2));
-            values.push(Math.round((500 + 0.12 * y + ridge - valley) * 10) / 10);
+            const ridge = 20 * Math.exp(-(((pointX - 300) / 60) ** 2));
+            const valley = 8 * Math.exp(-(((pointX - 200) / 25) ** 2));
+            values.push(Math.round((500 + 0.12 * pointY + ridge - valley) * 10) / 10);
         }
         elevations.push(values);
     }

@@ -184,7 +184,10 @@ test('planRoad, failures', async () => {
 
     // A plan that fails - there's no route, since its end point is in an area to avoid
     const site = testSite({'margin': 150, 'spacing': 10});
-    const yard = {'name': 'Yard', 'points': [[400, 320], [500, 320], [500, 420], [400, 420]].map(([x, y]) => siteLatLong(site, x, y))};
+    const yard = {
+        'name': 'Yard',
+        'points': [[400, 320], [500, 320], [500, 420], [400, 420]].map(([pointX, pointY]) => siteLatLong(site, pointX, pointY))
+    };
     const failed = await planRoad(fakeWindow(), {'site': {...site, 'exclusions': [yard]}});
     assert.deepEqual([failed.code, failed.lines.at(-1), failed.plan], [
         1, 'error: no route found (blocked by exclusion areas or the topography boundary?)', null

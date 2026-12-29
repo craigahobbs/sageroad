@@ -339,8 +339,8 @@ test('the report page 3D view titles', async (context) => {
 
     // The canvas is shown at half its size, 20 pixels from the left and 30 from the top, with a 1 pixel border
     canvas.getBoundingClientRect = () => ({'left': 20, 'top': 30, 'width': 488, 'height': 333});
-    const mouseMove = (x, y) => {
-        fire(browser, canvas, 'mousemove', {'clientX': 21 + x / 2, 'clientY': 31 + y / 2});
+    const mouseMove = (pointX, pointY) => {
+        fire(browser, canvas, 'mousemove', {'clientX': 21 + pointX / 2, 'clientY': 31 + pointY / 2});
         return canvas.title;
     };
 
@@ -366,12 +366,12 @@ test('the report page plan view opens the 3D explorer', async (context) => {
 
     // Click the plan view - shown at half its size, 20 pixels from the left and 30 from the top - at a point of the
     // site (400 by 300 feet, 2.39 pixels a foot, inside 10 pixels of padding)
-    const clickPlan = async (x, y) => {
+    const clickPlan = async (pointX, pointY) => {
         const planSvg = main.querySelector('svg.sageroad-plan');
         assert.equal(planSvg.getAttribute('width'), '976');
         assert.equal(planSvg.getAttribute('height'), '737');
         planSvg.getBoundingClientRect = () => ({'left': 20, 'top': 30, 'width': 488, 'height': 368.5});
-        const position = {'clientX': 20 + (10 + 2.39 * x) / 2, 'clientY': 30 + (10 + 2.39 * (300 - y)) / 2};
+        const position = {'clientX': 20 + (10 + 2.39 * pointX) / 2, 'clientY': 30 + (10 + 2.39 * (300 - pointY)) / 2};
         fire(browser, planSvg.firstElementChild, 'click', position);
         const {hash} = window.location;
         await flush();
@@ -386,12 +386,12 @@ test('the report page plan view opens the 3D explorer', async (context) => {
     assert.equal(document.title, 'Fixture Plan - 3D');
 
     // Points in the padding are the site's edges, and the point's coordinates are rounded to a tenth
-    for (const [x, y, expectedX, expectedY] of [[-3, 303, 0, 300], [403, -3, 400, 0], [250.32, 149.78, 250.3, 149.8]]) {
+    for (const [pointX, pointY, expectedX, expectedY] of [[-3, 303, 0, 300], [403, -3, 400, 0], [250.32, 149.78, 250.3, 149.8]]) {
         window.location.hash = `${reportHash}&var.vOption=1`;
         await flush();
         assert.equal(document.title, 'Fixture Plan');
         assert.equal(
-            await clickPlan(x, y),
+            await clickPlan(pointX, pointY),
             `#var.vExplore=true&var.vFile='plans%2Ffixture.json'&var.vOption=1&var.vX=${expectedX}&var.vY=${expectedY}&var.vZoom=4`
         );
         assert.equal(document.title, 'Fixture Plan - 3D');

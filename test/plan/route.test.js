@@ -40,10 +40,10 @@ test('polylineStations', () => {
 
 test('resamplePolyline', () => {
     // 120 feet of polyline at a 7 foot interval is 19 points, 6.67 feet apart - a repeated point is fine
-    const {x, y, stations} = resamplePolyline([0, 30, 30, 100], [0, 40, 40, 40], 7);
-    assert.deepEqual(plain({x, y, stations}), expected.resample);
+    const {'x': xs, 'y': ys, stations} = resamplePolyline([0, 30, 30, 100], [0, 40, 40, 40], 7);
+    assert.deepEqual(plain({'x': xs, 'y': ys, stations}), expected.resample);
     assert.equal(stations.length, 19);
-    assert.deepEqual([x[0], y[0], stations[0], x[18], y[18], stations[18]], [0, 0, 0, 100, 40, 120]);
+    assert.deepEqual([xs[0], ys[0], stations[0], xs[18], ys[18], stations[18]], [0, 0, 0, 100, 40, 120]);
     assert.ok(Math.abs(stations[1] - 120 / 18) < 1e-12);
 
     // A polyline shorter than the interval is its end points
@@ -66,11 +66,11 @@ test('turnRadius', () => {
 
 test('smoothCurves', () => {
     // A right angle is smoothed to the minimum radius (and 10% more) - the end points are kept
-    const {x, y, ranges} = smoothCurves([[0, 0], [100, 0], [100, 100]], 5, 30);
+    const {'x': xs, 'y': ys, ranges} = smoothCurves([[0, 0], [100, 0], [100, 100]], 5, 30);
     assert.deepEqual(ranges, []);
-    assert.deepEqual(plain({x, y}), {'x': expected.smooth.x, 'y': expected.smooth.y});
-    assert.deepEqual([x.length, x[0], y[0], x.at(-1), y.at(-1)], [41, 0, 0, 100, 100]);
-    const radiusMin = Math.min(...turnRadius(x, y).slice(2, -2));
+    assert.deepEqual(plain({'x': xs, 'y': ys}), {'x': expected.smooth.x, 'y': expected.smooth.y});
+    assert.deepEqual([xs.length, xs[0], ys[0], xs.at(-1), ys.at(-1)], [41, 0, 0, 100, 100]);
+    const radiusMin = Math.min(...turnRadius(xs, ys).slice(2, -2));
     assert.equal(radiusMin, expected.smooth.minRadius);
     assert.ok(radiusMin >= 33 && radiusMin < 34);
 
@@ -101,8 +101,8 @@ function searchRoads(plan) {
 
 
 // A path's points along a line of the lattice - "count" points from a point, "dx" and "dy" lattice steps apart
-function latticeLine(x, y, dx, dy, count) {
-    return Array.from({'length': count}, (unused, ix) => [x + ix * dx * 23.5, y + ix * dy * 23.5]);
+function latticeLine(pointX, pointY, dx, dy, count) {
+    return Array.from({'length': count}, (unused, ix) => [pointX + ix * dx * 23.5, pointY + ix * dy * 23.5]);
 }
 
 
@@ -110,14 +110,14 @@ test('smoothCurves, existing roads', () => {
     // A right angle within an existing road is the road's - the right angle after it is smoothed. The existing road's
     // last point is smoothed, too - it's where the road meets the new road's curve.
     const points = [[0, 0], [100, 0], [100, 100], [200, 100]];
-    const {x, y, ranges} = smoothCurves(points, 5, 30, [[20, 150]]);
-    assert.equal(x.length, 61);
-    assert.deepEqual(plain({'x': x.slice(4, 30), 'y': y.slice(4, 30)}), {
+    const {'x': xs, 'y': ys, ranges} = smoothCurves(points, 5, 30, [[20, 150]]);
+    assert.equal(xs.length, 61);
+    assert.deepEqual(plain({'x': xs.slice(4, 30), 'y': ys.slice(4, 30)}), {
         'x': [...Array.from({'length': 17}, (unused, ix) => 20 + 5 * ix), ...new Array(9).fill(100)],
         'y': [...new Array(17).fill(0), ...Array.from({'length': 9}, (unused, ix) => 5 + 5 * ix)]
     });
-    assert.deepEqual([x[30], y[30], x[40], y[40]].map((value) => Math.round(value * 10) / 10), [100.6, 49.4, 114.5, 85.5]);
-    assert.ok(Math.min(...turnRadius(x, y).slice(29, -2)) >= 33);
+    assert.deepEqual([xs[30], ys[30], xs[40], ys[40]].map((value) => Math.round(value * 10) / 10), [100.6, 49.4, 114.5, 85.5]);
+    assert.ok(Math.min(...turnRadius(xs, ys).slice(29, -2)) >= 33);
 
     // The existing road's stations are the smoothed polyline's
     assert.deepEqual(ranges, [[20, 145]]);
@@ -136,9 +136,9 @@ test('smoothCurves, existing roads that are rebuilt', () => {
     // An existing road - a quarter arc of a 100 foot radius, 300 feet north, a right angle west, and 200 feet west
     const arc = Array.from({'length': 19}, (unused, ix) => [100 * Math.sin(ix * Math.PI / 36), 100 - 100 * Math.cos(ix * Math.PI / 36)]);
     const points = [...arc, [100, 400], [-100, 400]];
-    const resampled = resamplePolyline(points.map(([x]) => x), points.map(([, y]) => y), 5);
+    const resampled = resamplePolyline(points.map(([pointX]) => pointX), points.map(([, pointY]) => pointY), 5);
     const minRadius = (smoothed) => Math.min(...turnRadius(smoothed.x, smoothed.y).slice(2, -2));
-    const moved = (smoothed) => smoothed.x.map((x, ix) => Math.hypot(x - resampled.x[ix], smoothed.y[ix] - resampled.y[ix]));
+    const moved = (smoothed) => smoothed.x.map((pointX, ix) => Math.hypot(pointX - resampled.x[ix], smoothed.y[ix] - resampled.y[ix]));
 
     // Upgraded, its curves are its own
     const upgraded = smoothCurves(points, 5, 30, [[0, 1000]], false);
@@ -162,37 +162,37 @@ test('smoothCurves, existing roads that are rebuilt', () => {
 
 test('viaTurnBacks', () => {
     // A road east for 1,000 feet, then back west 20 feet to its north - at a 5 foot interval
-    const x = [];
-    const y = [];
+    const xs = [];
+    const ys = [];
     for (let ix = 0; ix <= 200; ix++) {
-        x.push(ix * 5);
-        y.push(0);
+        xs.push(ix * 5);
+        ys.push(0);
     }
     for (let ix = 0; ix <= 200; ix++) {
-        x.push(1000 - ix * 5);
-        y.push(20);
+        xs.push(1000 - ix * 5);
+        ys.push(20);
     }
-    const stations = x.map((unused, ix) => (ix <= 200 ? ix * 5 : 1020 + (ix - 201) * 5));
+    const stations = xs.map((unused, ix) => (ix <= 200 ? ix * 5 : 1020 + (ix - 201) * 5));
 
     // The road passes its first via point, and turns back at its second - the 500 feet before and after it end 20 feet
     // apart. It passes its third.
-    assert.deepEqual(viaTurnBacks(x, y, stations, [[400, 3], [1010, 10], [600, 25]], 500), [{'via': 1, 'station': 1000}]);
+    assert.deepEqual(viaTurnBacks(xs, ys, stations, [[400, 3], [1010, 10], [600, 25]], 500), [{'via': 1, 'station': 1000}]);
 
     // Within a shorter reach of the first via point, the road's ends - the road before and after it is compared
-    assert.deepEqual(viaTurnBacks(x, y, stations, [[5, 0], [5, 20]], 2500), [{'via': 0, 'station': 5}, {'via': 1, 'station': 2015}]);
-    assert.deepEqual(viaTurnBacks(x, y, stations, [], 500), []);
+    assert.deepEqual(viaTurnBacks(xs, ys, stations, [[5, 0], [5, 20]], 2500), [{'via': 0, 'station': 5}, {'via': 1, 'station': 2015}]);
+    assert.deepEqual(viaTurnBacks(xs, ys, stations, [], 500), []);
 });
 
 
 test('roadOverlaps', () => {
     // A road's alignment at a 5 foot interval, from its points - returns its coordinate arrays and its stations
     const road = (points) => {
-        const {x, y, stations} = resamplePolyline(points.map((point) => point[0]), points.map((point) => point[1]), 5);
-        return [x, y, stations];
+        const {'x': xs, 'y': ys, stations} = resamplePolyline(points.map((point) => point[0]), points.map((point) => point[1]), 5);
+        return [xs, ys, stations];
     };
     const overlapStations = (points, width, minGap) => {
-        const [x, y, stations] = road(points);
-        const overlaps = roadOverlaps(x, y, stations, width, minGap);
+        const [xs, ys, stations] = road(points);
+        const overlaps = roadOverlaps(xs, ys, stations, width, minGap);
         return overlaps === null ? null : [...overlaps.entries()].filter(([, ixLast]) => ixLast !== -1).map(([ix, ixLast]) => (
             [stations[ix], stations[ixLast]]
         ));
@@ -229,26 +229,26 @@ test('smoothCurves, a sharp junction with an existing road', () => {
     // passes (400) don't widen the junction's curve to the minimum radius, so the points near it are smoothed until
     // it is
     const turn = (degrees) => [[0, 0], [600, 0], [600 + 600 * Math.cos(degrees * Math.PI / 180), 600 * Math.sin(degrees * Math.PI / 180)]];
-    const {x, y, ranges} = smoothCurves(turn(110), 5, 50, [[600, 1200]]);
-    const stations = polylineStations(x, y);
-    const radius = turnRadius(x, y);
+    const {'x': xs, 'y': ys, ranges} = smoothCurves(turn(110), 5, 50, [[600, 1200]]);
+    const stations = polylineStations(xs, ys);
+    const radius = turnRadius(xs, ys);
     const ixExisting = stations.findIndex((stationValue) => stationValue >= ranges[0][0] - 1e-6);
     assert.ok(Math.min(...radius.slice(2, ixExisting)) >= 55);
     assert.ok(Math.min(...radius.slice(2, ixExisting)) < 56);
 
     // The junction's curve is new road - 35 points (175 feet) of the existing road's 121, of the 40 it may be
     assert.equal(ranges.length, 1);
-    assert.equal(x.length - ixExisting, 121 - 35);
+    assert.equal(xs.length - ixExisting, 121 - 35);
     assert.equal(ranges[0][1], stations.at(-1));
 
     // Only the points near the curve moved - the new road's first 300 feet (to a thousandth of a foot) and the
     // existing road's last 400 feet are where they were
-    assert.ok(x.slice(0, 61).every((value, ix) => Math.abs(value - ix * 5) < 1e-3));
-    assert.ok(y.slice(0, 61).every((value) => Math.abs(value) < 1e-3));
+    assert.ok(xs.slice(0, 61).every((value, ix) => Math.abs(value - ix * 5) < 1e-3));
+    assert.ok(ys.slice(0, 61).every((value) => Math.abs(value) < 1e-3));
     const [, , [endX, endY]] = turn(110);
-    assert.deepEqual([x.at(-1), y.at(-1)], [endX, endY]);
-    assert.ok(Math.abs(x.at(-81) - (600 + 200 * Math.cos(110 * Math.PI / 180))) < 1e-9);
-    assert.ok(Math.abs(y.at(-81) - 200 * Math.sin(110 * Math.PI / 180)) < 1e-9);
+    assert.deepEqual([xs.at(-1), ys.at(-1)], [endX, endY]);
+    assert.ok(Math.abs(xs.at(-81) - (600 + 200 * Math.cos(110 * Math.PI / 180))) < 1e-9);
+    assert.ok(Math.abs(ys.at(-81) - 200 * Math.sin(110 * Math.PI / 180)) < 1e-9);
 
     // A junction too sharp to smooth to the minimum radius keeps a tight curve - it needs a switchback
     const hairpin = smoothCurves(turn(170), 5, 50, [[600, 1200]]);
@@ -262,11 +262,11 @@ test('smoothCurves, a junction with an existing road', () => {
     // A new road meets an existing road at a right angle - the corner is the junction's curve, so the existing road
     // starts where the curve ends (the curve is new road, 33 feet of it along the existing road)
     const corner = [[0, 0], [100, 0], [100, 300]];
-    const {x, y, ranges} = smoothCurves(corner, 5, 30, [[100, 400]]);
+    const {'x': xs, 'y': ys, ranges} = smoothCurves(corner, 5, 30, [[100, 400]]);
     assert.deepEqual(ranges.map(([start, end]) => [Math.round(start * 10) / 10, Math.round(end * 10) / 10]), [[132.8, 377.8]]);
-    assert.ok(Math.min(...turnRadius(x, y).slice(2, -2)) >= 33);
-    assert.deepEqual([x[31], y[31], x.at(-1), y.at(-1)], [100, 55, 100, 300]);
-    assert.equal(ranges[0][1], polylineStations(x, y).at(-1));
+    assert.ok(Math.min(...turnRadius(xs, ys).slice(2, -2)) >= 33);
+    assert.deepEqual([xs[31], ys[31], xs.at(-1), ys.at(-1)], [100, 55, 100, 300]);
+    assert.equal(ranges[0][1], polylineStations(xs, ys).at(-1));
 
     // An existing road from the polyline's start - its end at the corner is the junction's curve
     const fromStart = smoothCurves(corner, 5, 30, [[0, 100]]);
@@ -315,7 +315,7 @@ test('routeSearch, existing roads', () => {
     const excluded = searchRoads(plan).route;
     assert.deepEqual(excluded.existing, [...new Array(8).fill(false), ...new Array(5).fill(true)]);
     assert.deepEqual(excluded.path.slice(7), latticeLine(329, 235, 0, 1, 6));
-    assert.ok(excluded.path.every(([x, y]) => !(x >= 200 && x <= 260 && y >= 20 && y <= 80)));
+    assert.ok(excluded.path.every(([pointX, pointY]) => !(pointX >= 200 && pointX <= 260 && pointY >= 20 && pointY <= 80)));
 });
 
 
@@ -433,7 +433,9 @@ test('followRoads, the road\'s line', () => {
     // A road that winds between the route's points - east, a jog north, east, and back south. The route follows the
     // road's line: between two of its points on the road, the road's points between them are the route's, too. A route
     // point that's at a road's point (100,50) isn't repeated.
-    const road = (points) => lineIndex([{'type': 'road', 'points': points.map(([x, y]) => ({x, y}))}], 'road', 100);
+    const road = (points) => lineIndex(
+        [{'type': 'road', 'points': points.map(([pointX, pointY]) => ({'x': pointX, 'y': pointY}))}], 'road', 100
+    );
     const winding = road([[0, 50], [60, 50], [60, 56], [100, 56], [100, 50], [160, 50]]);
     const path = latticeLine(23.5, 47, 1, 0, 6);
     const flags = (text) => Array.from(text, (flag) => flag === '1');
@@ -551,7 +553,7 @@ test('routeSearch, streams, rock, and an exclusion area', () => {
     assert.deepEqual([streamCrossings(route.path), streamCrossings(pythonRoute.path)], [2, 2]);
 
     // The route is around the exclusion area
-    assert.ok(route.path.every(([x, y]) => [x > 70, x < 90, y > 30, y < 60].includes(false)));
+    assert.ok(route.path.every(([pointX, pointY]) => [pointX > 70, pointX < 90, pointY > 30, pointY < 60].includes(false)));
 
     // The other way, with a wider road
     assert.deepEqual(search(hillPlan(), designArgs({'width': 6}), [180, 185], [20, 20], 1, 1), expected['route-hill-west']);
@@ -586,7 +588,7 @@ test('routeSearch, a stream\'s channel', () => {
         const topo = planTopo(plan);
         return routeLattice(topo, design, 1, isRoads ? lineIndex(topo.features, 'road', 100) : null);
     };
-    const row = (y, x1, x2) => Array.from({'length': Math.round((x2 - x1) / 23.5) + 1}, (unused, ix) => [x1 + ix * 23.5, y]);
+    const row = (pointY, x1, x2) => Array.from({'length': Math.round((x2 - x1) / 23.5) + 1}, (unused, ix) => [x1 + ix * 23.5, pointY]);
     assert.deepEqual(routeSearch(lattice([]), design, [47, 94], [329, 94], 1).path, row(94, 47, 329));
 
     // A move along the creek, within the road's half-width of it, runs in its channel - a move across it doesn't (it
@@ -613,7 +615,7 @@ test('routeNode', () => {
     // A lot with a slot in it that's narrower than the lattice
     const plan = planePlan({'rise': 0.02, 'size': 41});
     const lot = [[100, 90], [150, 90], [150, 120], [154, 120], [154, 90], [200, 90], [200, 200], [100, 200]];
-    plan.topography.features = [{'type': 'exclusion', 'points': lot.map(([x, y]) => ({x, y}))}];
+    plan.topography.features = [{'type': 'exclusion', 'points': lot.map(([pointX, pointY]) => ({'x': pointX, 'y': pointY}))}];
     const design = createDesign(plan, designArgs());
     const routeNodes = routeLattice(planTopo(plan), design, 1);
     const {lattice, nX, nY, blocked} = routeNodes;
